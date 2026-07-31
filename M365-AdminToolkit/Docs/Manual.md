@@ -38,3 +38,7 @@ Invoke-Pester ./M365-AdminToolkit/Tests
 
 ## Operations
 Use Exchange tools for mailbox health, message trace, mail flow, archives, permissions, statistics, forwarding, groups, domains, connectors, and full health reports. Use Purview tools for retention, holds, and compliance reports. Use Entra ID tools for MFA, Conditional Access, licenses, and users.
+
+## Windows EXE launcher
+
+Run `pwsh ./M365-AdminToolkit/Build/Build-Exe.ps1 -InstallPS2EXE` on a Windows workstation to generate `Dist/M365-Toolkit.exe`. The executable launches the modular console and requires PowerShell 7 to be installed on the target workstation.

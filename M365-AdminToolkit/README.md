@@ -30,6 +30,17 @@ Install-Module ExchangeOnlineManagement, Microsoft.Graph, MicrosoftTeams -Scope 
 Install-Module PnP.PowerShell -Scope CurrentUser # optional
 ```
 
+
+## Build the Windows EXE launcher
+
+The toolkit stays modular, so the EXE is a launcher that starts `M365-Toolkit.ps1` with PowerShell 7 from the toolkit folder. Build it on Windows with:
+
+```powershell
+pwsh ./M365-AdminToolkit/Build/Build-Exe.ps1 -InstallPS2EXE
+```
+
+The default output is `M365-AdminToolkit/Dist/M365-Toolkit.exe`. Keep the generated EXE with the toolkit folder so modules, configuration, reports, and logs remain available.
+
 ## Testing
 
 ```powershell
