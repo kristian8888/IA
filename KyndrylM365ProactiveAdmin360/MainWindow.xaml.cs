@@ -897,6 +897,11 @@ public partial class MainWindow : Window
                     s => s.TryGetProperty("skuPartNumber", out var p) ? (p.GetString() ?? "SKU desconocido").Replace('_', ' ') : "SKU desconocido",
                     StringComparer.OrdinalIgnoreCase);
 
+            var e5SkuIds = skusDoc.RootElement.GetProperty("value").EnumerateArray()
+                .Where(s => s.TryGetProperty("skuPartNumber", out var part) && (part.GetString() ?? "").Contains("E5", StringComparison.OrdinalIgnoreCase))
+                .Select(s => s.TryGetProperty("skuId", out var id) ? id.GetString() ?? "" : "")
+                .Where(id => id.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             foreach (var user in usersDoc.RootElement.GetProperty("value").EnumerateArray())
             {
                 var upn = user.TryGetProperty("userPrincipalName", out var u) ? u.GetString() ?? "" : "";
