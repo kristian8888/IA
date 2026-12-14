@@ -512,20 +512,44 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SendAssistantQuestion()
+    private async void SendAssistantQuestion()
     {
         var question = AssistantQuestionBox.Text.Trim();
         if (question.Length == 0) return;
         AssistantQuestionBox.Clear();
+        AssistantSendButton.IsEnabled = false;
+        AssistantQuestionBox.IsEnabled = false;
         AddAssistantBubble(question, true);
-        var context = string.Join(Environment.NewLine + Environment.NewLine,
-            _cachedModuleData.Select(kv => "MÓDULO: " + kv.Key + Environment.NewLine + kv.Value));
-        var answer = BuildLocalAssistantAnswer(question, context);
-        AddAssistantBubble(answer, false);
+        var waiting = AddAssistantBubble("Analizando los datos locales del tenant…", false);
         AssistantChatScroll.ScrollToEnd();
+
+        try
+        {
+            // Snapshot rápido en el hilo de UI; búsqueda y análisis fuera del hilo gráfico.
+            var snapshot = _cachedModuleData.ToArray();
+            var answer = await Task.Run(() =>
+            {
+                var context = string.Join(Environment.NewLine + Environment.NewLine,
+                    snapshot.Select(kv => "MÓDULO: " + kv.Key + Environment.NewLine + kv.Value));
+                return BuildLocalAssistantAnswer(question, context);
+            });
+            if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
+        }
+        catch (Exception ex)
+        {
+            if (waiting.Child is TextBlock waitingText) waitingText.Text = "No he podido analizar los datos: " + ex.Message;
+            LogDiagnostic("Error en el asistente local: " + ex);
+        }
+        finally
+        {
+            AssistantSendButton.IsEnabled = true;
+            AssistantQuestionBox.IsEnabled = true;
+            AssistantQuestionBox.Focus();
+            AssistantChatScroll.ScrollToEnd();
+        }
     }
 
-    private void AddAssistantBubble(string message, bool user)
+    private Border AddAssistantBubble(string message, bool user)
     {
         var border = new Border
         {
@@ -544,6 +568,7 @@ public partial class MainWindow : Window
             TextWrapping = TextWrapping.Wrap
         };
         AssistantChatMessages.Children.Add(border);
+        return border;
     }
 
     private static string BuildLocalAssistantAnswer(string question, string context)
