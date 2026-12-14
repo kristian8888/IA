@@ -21,7 +21,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build iOS Simulator app
-        run: xcodebuild -project Mealbird.xcodeproj -scheme Mealbird -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project Mealbird.xcodeproj -scheme Mealbird -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator app
         run: |
           cd build/Build/Products/Debug-iphonesimulator
