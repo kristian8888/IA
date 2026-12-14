@@ -186,6 +186,7 @@ public partial class MainWindow : Window
         }
 
         BuildLicenseAssignmentSummary();
+        UpdateIntelligenceMetrics();
         LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
         if (errors.Count == 0)
         {
@@ -197,6 +198,47 @@ public partial class MainWindow : Window
             SetActivity("Conectado a SCA · Precarga parcial (" + completed + "/" + modules.Length + ").", "#FFB454");
             AddAssistantBubble("He terminado la recopilación parcial. Algunos datos no están disponibles por permisos o errores de Graph:\n• " + string.Join("\n• ", errors), false);
         }
+    }
+
+    private void UpdateIntelligenceMetrics()
+    {
+        InsightUsersValue.Text = "—";
+        InsightE5Value.Text = "—";
+        InsightSitesValue.Text = "—";
+        InsightAuditValue.Text = "—";
+        try
+        {
+            if (_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var usersJson))
+            {
+                using var usersDoc = JsonDocument.Parse(usersJson);
+                var users = usersDoc.RootElement.GetProperty("value").EnumerateArray().ToArray();
+                InsightUsersValue.Text = users.Length.ToString("N0");
+                if (_cachedModuleData.TryGetValue("Catálogo de licencias", out var skusJson))
+                {
+                    using var skusDoc = JsonDocument.Parse(skusJson);
+                    var e5Ids = skusDoc.RootElement.GetProperty("value").EnumerateArray()
+                        .Where(s => s.TryGetProperty("skuPartNumber", out var part) && (part.GetString() ?? "").Contains("E5", StringComparison.OrdinalIgnoreCase))
+                        .Select(s => s.TryGetProperty("skuId", out var id) ? id.GetString() : null)
+                        .Where(id => !string.IsNullOrWhiteSpace(id))
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    int e5Users = users.Count(user => user.TryGetProperty("assignedLicenses", out var assigned) &&
+                        assigned.ValueKind == JsonValueKind.Array &&
+                        assigned.EnumerateArray().Any(lic => lic.TryGetProperty("skuId", out var id) && e5Ids.Contains(id.GetString() ?? "")));
+                    InsightE5Value.Text = e5Users.ToString("N0");
+                }
+            }
+            if (_cachedModuleData.TryGetValue("Sitios SharePoint", out var sitesJson))
+            {
+                using var sitesDoc = JsonDocument.Parse(sitesJson);
+                InsightSitesValue.Text = sitesDoc.RootElement.TryGetProperty("value", out var sites) && sites.ValueKind == JsonValueKind.Array ? sites.GetArrayLength().ToString("N0") : "0";
+            }
+            if (_cachedModuleData.TryGetValue("Auditoría de directorio", out var auditJson))
+            {
+                using var auditDoc = JsonDocument.Parse(auditJson);
+                InsightAuditValue.Text = auditDoc.RootElement.TryGetProperty("value", out var events) && events.ValueKind == JsonValueKind.Array ? events.GetArrayLength().ToString("N0") : "0";
+            }
+        }
+        catch (Exception ex) { LogDiagnostic("No se pudieron actualizar los indicadores de inteligencia: " + ex); }
     }
 
     private async Task<string> GraphGetPagedAsync(string path, string[] scopes, int maxPages)
