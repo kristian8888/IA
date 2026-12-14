@@ -389,7 +389,7 @@ public partial class MainWindow : Window
                     break;
                 case "Identidad y seguridad":
                     title = "Identidad y seguridad · Microsoft Entra";
-                    content = await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50", UserScopes);
+                    content = _cachedModuleData.TryGetValue("Usuarios y asignaciones", out var userData) ? userData : await GraphGetPagedAsync("users?$select=id,displayName,userPrincipalName,mail,accountEnabled,assignedLicenses&$top=999", UserScopes, 10);
                     break;
                 case "Exchange Online":
                     title = "Exchange Online";
@@ -397,7 +397,7 @@ public partial class MainWindow : Window
                     break;
                 case "SharePoint y OneDrive":
                     title = "SharePoint y OneDrive";
-                    content = await GraphGetAsync("sites?search=*&$top=50", SiteScopes);
+                    content = _cachedModuleData.TryGetValue("Sitios SharePoint", out var siteData) ? siteData : await GraphGetPagedAsync("sites?search=*&$top=200", SiteScopes, 10);
                     break;
                 case "Microsoft Teams":
                     title = "Microsoft Teams";
@@ -405,11 +405,11 @@ public partial class MainWindow : Window
                     break;
                 case "Licencias":
                     title = "Licencias del tenant";
-                    content = await GraphGetAsync("subscribedSkus", OrgScopes);
+                    content = (_cachedModuleData.TryGetValue("Catálogo de licencias", out var skuData) ? skuData : await GraphGetAsync("subscribedSkus", OrgScopes)) + Environment.NewLine + Environment.NewLine + (_cachedModuleData.TryGetValue("Resumen de licencias por usuario", out var licenseSummary) ? licenseSummary : "");
                     break;
                 case "Auditoría y cambios":
                     title = "Auditoría de directorio";
-                    content = await GraphGetAsync("auditLogs/directoryAudits?$top=25", AuditScopes);
+                    content = _cachedModuleData.TryGetValue("Auditoría de directorio", out var auditData) ? auditData : await GraphGetPagedAsync("auditLogs/directoryAudits?$top=100", AuditScopes, 10);
                     break;
                 case "Automatizaciones":
                     title = "Automatizaciones";
@@ -509,8 +509,16 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(context))
             return "Todavía no tengo datos recopilados. Abre primero los módulos del panel (Salud, Identidad, SharePoint, Licencias o Auditoría) y vuelve a preguntarme. No consultaré Internet ni completaré la respuesta con datos externos.";
 
-        var terms = Regex.Split(NormalizeAssistantText(question), @"[^a-z0-9]+")
-            .Where(t => t.Length >= 3).Distinct().ToArray();
+        var normalizedQuestion = NormalizeAssistantText(question);
+        if (normalizedQuestion.Contains("e5", StringComparison.Ordinal) && context.Contains("Resumen de licencias por usuario", StringComparison.OrdinalIgnoreCase))
+        {
+            var e5Lines = context.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal))
+                .Distinct().ToArray();
+            if (e5Lines.Length > 0) return "Asignaciones de licencias E5 encontradas en los datos recopilados:\n\n" + string.Join("\n", e5Lines.Select(line => "• " + line.Trim())) + "\n\nEl recuento corresponde a usuarios con ese SKU asignado en la consulta realizada.";
+        }
+        var terms = Regex.Split(normalizedQuestion, @"[^a-z0-9]+")
+            .Where(t => t.Length >= 2).Distinct().ToArray();
         if (terms.Length == 0)
             return "Hazme una pregunta concreta sobre los datos del tenant que ya has consultado.";
 
@@ -549,12 +557,12 @@ public partial class MainWindow : Window
         finally { RefreshButton.IsEnabled = true; }
     }
 
-    private async Task LoadHealthDashboardAsync()
+    private async Task LoadHealthDashboardAsync(string? preloadedJson = null)
     {
         SetStatus("ANALIZANDO SERVICIOS…", "#FFB454");
         ServiceEmptyText.Visibility = Visibility.Collapsed;
         FindingsEmptyText.Visibility = Visibility.Collapsed;
-        var json = await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes);
+        var json = preloadedJson ?? await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes);
         using var doc = JsonDocument.Parse(json);
         var values = doc.RootElement.GetProperty("value");
         _services.Clear();
