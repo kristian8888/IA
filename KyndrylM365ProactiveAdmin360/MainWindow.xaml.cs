@@ -552,7 +552,7 @@ public partial class MainWindow : Window
     {
         if (_auth is null) { ShowText("Conecta primero con Microsoft 365."); return; }
         RefreshButton.IsEnabled = false;
-        try { await LoadHealthDashboardAsync(); }
+        try { await PreloadTenantDataAsync(); }
         catch (Exception ex) { AddFinding("ALTA", "No se pudo completar la monitorización", ex.Message, "Revisa permisos Graph y consentimiento administrativo.", "Conexión", Brushes.Orange); }
         finally { RefreshButton.IsEnabled = true; }
     }
