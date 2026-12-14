@@ -186,6 +186,7 @@ public partial class MainWindow : Window
         }
 
         BuildLicenseAssignmentSummary();
+        BuildAssistantUserIndex();
         BuildCompactAssistantSummaries();
         UpdateIntelligenceMetrics();
         LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
@@ -366,7 +367,7 @@ public partial class MainWindow : Window
                 "ASIGNACIONES POR SKU (usuarios con el SKU asignado):"
             };
             foreach (var pair in counts.OrderByDescending(x => x.Value))
-                lines.Add((skuNames.TryGetValue(pair.Key, out var name) ? name : pair.Key) + " (" + pair.Key + "): " + pair.Value);
+                lines.Add((skuNames.TryGetValue(pair.Key, out var name) ? name.Replace('_', ' ') : "SKU desconocido") + ": " + pair.Value.ToString("N0"));
             _cachedModuleData["Resumen de licencias por usuario"] = string.Join(Environment.NewLine, lines);
         }
         catch (Exception ex)
@@ -453,6 +454,7 @@ public partial class MainWindow : Window
     }
 
     private readonly Dictionary<string, string> _cachedModuleData = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _assistantUserIndex = new(StringComparer.OrdinalIgnoreCase);
 
     private async void Navigate_Click(object sender, RoutedEventArgs e)
     {
@@ -676,7 +678,8 @@ public partial class MainWindow : Window
                              kv.Key == "Salud de servicios" ||
                              kv.Key == "Resumen de licencias por usuario" || kv.Key == "Resumen de cuentas con posible desperdicio")
                 .ToDictionary(kv => kv.Key, kv => kv.Value);
-            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot));
+            var userIndex = _assistantUserIndex.ToArray();
+            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex));
             if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
         }
         catch (Exception ex)
@@ -715,62 +718,132 @@ public partial class MainWindow : Window
         return border;
     }
 
-    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data)
+    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data, KeyValuePair<string, string>[] userIndex)
     {
         if (data.Count == 0)
-            return "Aún no hay resúmenes locales disponibles. Comprueba que la recopilación inicial haya terminado.";
+            return "Todavía no tengo datos recopilados. Actualiza la inteligencia del tenant y vuelve a preguntarme.";
 
         var q = NormalizeAssistantText(question);
         var licenseSummary = data.TryGetValue("Resumen de licencias por usuario", out var ls) ? ls : "";
 
-        if (q.Contains("e5", StringComparison.Ordinal) || q.Contains("licencia", StringComparison.Ordinal) || q.Contains("sku", StringComparison.Ordinal))
+        bool asksAboutSpecificUser = q.Contains("el usuario", StringComparison.Ordinal) ||
+            q.Contains("este usuario", StringComparison.Ordinal) || q.Contains("la cuenta", StringComparison.Ordinal) ||
+            q.Contains("tiene licencia", StringComparison.Ordinal) || q.Contains("tiene asignada", StringComparison.Ordinal);
+        var emailMatch = Regex.Match(question, @"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", RegexOptions.IgnoreCase);
+        if (asksAboutSpecificUser)
         {
-            var relevant = licenseSummary.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(line => q.Contains("e5", StringComparison.Ordinal)
-                    ? NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal)
-                    : line.Contains(":", StringComparison.Ordinal) || line.Contains("SKU", StringComparison.OrdinalIgnoreCase))
-                .Take(15).ToArray();
-            if (relevant.Length > 0)
-                return "INFORME DE LICENCIAS · DATOS DE LA ÚLTIMA RECOPILACIÓN\n\n" +
-                    string.Join("\n", relevant.Select(x => "• " + x.Trim())) +
-                    "\n\nFuente: asignaciones de licencia de Entra ID y catálogo de SKU. No se han consultado servicios externos.";
+            if (!emailMatch.Success)
+                return "Claro. ¿De qué usuario hablamos? Indícame su UPN o correo corporativo y comprobaré si tiene licencias asignadas, cuáles son y si su cuenta está habilitada.";
+            var key = NormalizeAssistantText(emailMatch.Value);
+            var user = userIndex.FirstOrDefault(x => x.Key == key);
+            if (string.IsNullOrWhiteSpace(user.Key))
+                return "No encuentro " + emailMatch.Value + " en los usuarios recuperados durante la última sincronización. Comprueba el UPN o actualiza los datos.";
+            return "He encontrado la cuenta " + emailMatch.Value + ".\n\n" + user.Value +
+                "\n\nFuente: asignaciones de licencia y estado de cuenta de Microsoft Entra ID, obtenidos en la última sincronización.";
         }
 
-        if (q.Contains("usuario", StringComparison.Ordinal) || q.Contains("cuenta", StringComparison.Ordinal))
+        if (q.Contains("e5", StringComparison.Ordinal) || q.Contains("licencia", StringComparison.Ordinal) ||
+            q.Contains("sku", StringComparison.Ordinal) || q.Contains("licencias", StringComparison.Ordinal))
+        {
+            var licenseLines = licenseSummary.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (q.Contains("e5", StringComparison.Ordinal))
+            {
+                var e5 = licenseLines.Where(line => NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal) &&
+                    !NormalizeAssistantText(line).Contains("usuarios totales", StringComparison.Ordinal)).ToArray();
+                if (e5.Length > 0)
+                    return "En la última sincronización he encontrado estas asignaciones E5:\n\n" +
+                        string.Join("\n", e5.Select(line => "• " + line.Trim())) +
+                        "\n\nEl recuento indica usuarios con el SKU asignado, no consumo activo. Fuente: Microsoft Entra ID.";
+            }
+
+            var cleanLines = licenseLines.Where(line => line.Contains(":", StringComparison.Ordinal) &&
+                !line.StartsWith("ASIGNACIONES", StringComparison.OrdinalIgnoreCase)).Take(12).ToArray();
+            if (cleanLines.Length > 0)
+                return "Este es el resumen de licencias del tenant:\n\n" + string.Join("\n", cleanLines.Select(line => "• " + line.Trim())) +
+                    "\n\nSon asignaciones detectadas en Entra ID. No equivale necesariamente a uso efectivo de cada servicio.";
+        }
+
+        if (q.Contains("cuantos usuarios", StringComparison.Ordinal) || q.Contains("numero de usuarios", StringComparison.Ordinal) ||
+            q.Contains("usuarios tenemos", StringComparison.Ordinal) || q.Contains("usuarios hay", StringComparison.Ordinal))
         {
             var lines = licenseSummary.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(line => line.StartsWith("USUARIOS ", StringComparison.OrdinalIgnoreCase)).ToArray();
-            if (lines.Length > 0) return "DIRECTORIO DE IDENTIDAD\n\n" + string.Join("\n", lines.Select(x => "• " + x)) +
-                "\n\nFuente: Microsoft Graph · users. Muestra limitada a los registros recuperados en la última sincronización.";
+            if (lines.Length > 0) return "Según la última sincronización del directorio:\n\n" + string.Join("\n", lines.Select(x => "• " + x)) +
+                "\n\nFuente: Microsoft Graph · users.";
         }
 
         if (q.Contains("sitio", StringComparison.Ordinal) || q.Contains("sharepoint", StringComparison.Ordinal) || q.Contains("onedrive", StringComparison.Ordinal))
         {
             var siteLine = data.TryGetValue("Resumen de SharePoint", out var sites) ? sites : "No hay resumen de sitios disponible.";
-            return "COLABORACIÓN · SHAREPOINT\n\n" + siteLine + "\n\nFuente: Microsoft Graph · sites. El número representa los sitios devueltos por la consulta, no una auditoría de permisos.";
+            return "En colaboración he recuperado estos datos:\n\n" + siteLine +
+                "\n\nFuente: Microsoft Graph · sites. El recuento corresponde a los sitios devueltos por la consulta.";
         }
 
-        if (q.Contains("degrad", StringComparison.Ordinal) || q.Contains("interrump", StringComparison.Ordinal) || q.Contains("servicio", StringComparison.Ordinal) || q.Contains("salud", StringComparison.Ordinal))
+        if (q.Contains("degrad", StringComparison.Ordinal) || q.Contains("interrump", StringComparison.Ordinal) ||
+            q.Contains("servicio", StringComparison.Ordinal) || q.Contains("salud", StringComparison.Ordinal) ||
+            q.Contains("problema", StringComparison.Ordinal) || q.Contains("incidencia", StringComparison.Ordinal))
         {
             if (data.TryGetValue("Resumen de Service Health", out var health))
-                return "RADAR DE SERVICIOS\n\n" + health + "\n\nFuente: Microsoft 365 Service Communications API.";
+                return "Esto es lo que Microsoft comunica sobre el estado de los servicios:\n\n" + health +
+                    "\n\nFuente: Microsoft 365 Service Communications API. Son estados publicados por Microsoft.";
         }
 
         if (q.Contains("deshabilitad", StringComparison.Ordinal) || q.Contains("desperdicio", StringComparison.Ordinal) ||
-            q.Contains("optimizar", StringComparison.Ordinal) || q.Contains("licencia sin usar", StringComparison.Ordinal))
+            q.Contains("optimizar", StringComparison.Ordinal) || q.Contains("licencia sin usar", StringComparison.Ordinal) ||
+            q.Contains("ahorrar", StringComparison.Ordinal) || q.Contains("coste", StringComparison.Ordinal))
         {
             var waste = data.TryGetValue("Resumen de cuentas con posible desperdicio", out var w) ? w : "No hay datos suficientes para calcular este indicador.";
-            return "OPORTUNIDAD DE OPTIMIZACIÓN\n\n" + waste +
-                "\n\nCruce de accountEnabled y assignedLicenses en Entra ID. Es una lista de revisión, no una recomendación automática de baja.";
+            return "He cruzado el estado de las cuentas con las licencias asignadas:\n\n" + waste +
+                "\n\nSon candidatos a revisión, no una orden para retirar licencias automáticamente.";
         }
 
-        if (q.Contains("auditor", StringComparison.Ordinal) || q.Contains("cambio", StringComparison.Ordinal) || q.Contains("actividad", StringComparison.Ordinal))
+        if (q.Contains("auditor", StringComparison.Ordinal) || q.Contains("cambio", StringComparison.Ordinal) ||
+            q.Contains("actividad", StringComparison.Ordinal) || q.Contains("quien", StringComparison.Ordinal))
         {
-            var audit = data.TryGetValue("Resumen de auditoría", out var a) ? a : "No hay resumen de auditoría disponible.";
-            return "PULSO DE CAMBIOS\n\n" + audit + "\n\nFuente: Microsoft Graph · directoryAudits. Es una muestra de los eventos recuperados.";
+            var audit = data.TryGetValue("Resumen de auditoría", out var a) ? a : "No hay eventos de auditoría disponibles.";
+            return "En la última muestra de auditoría aparecen estos cambios:\n\n" + audit +
+                "\n\nFuente: Microsoft Graph · directoryAudits. La muestra está limitada a los eventos recuperados.";
         }
 
-        return "Puedo responder rápidamente sobre licencias y SKU, usuarios, sitios SharePoint, estado de servicios y eventos de auditoría. Prueba con una pregunta concreta, por ejemplo: «¿Cuántos usuarios tienen E5?» o «¿Qué servicios están degradados?». Solo utilizaré datos de la última recopilación.";
+        return "Puedo ayudarte a investigar el tenant con los datos que ya he recopilado. Por ejemplo, puedes preguntarme por usuarios, licencias E5, una cuenta concreta (indicando su correo), sitios SharePoint, servicios degradados, cambios recientes o licencias asignadas a cuentas deshabilitadas. Si una pregunta necesita identificar a una persona, te pediré el UPN en lugar de inventar una respuesta.";
+    }
+
+    private void BuildAssistantUserIndex()
+    {
+        _assistantUserIndex.Clear();
+        if (!_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var usersJson) ||
+            !_cachedModuleData.TryGetValue("Catálogo de licencias", out var skusJson)) return;
+
+        try
+        {
+            using var usersDoc = JsonDocument.Parse(usersJson);
+            using var skusDoc = JsonDocument.Parse(skusJson);
+            var skuNames = skusDoc.RootElement.GetProperty("value").EnumerateArray()
+                .ToDictionary(s => s.GetProperty("skuId").GetString() ?? "",
+                    s => s.TryGetProperty("skuPartNumber", out var p) ? (p.GetString() ?? "SKU desconocido").Replace('_', ' ') : "SKU desconocido",
+                    StringComparer.OrdinalIgnoreCase);
+
+            foreach (var user in usersDoc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                var upn = user.TryGetProperty("userPrincipalName", out var u) ? u.GetString() ?? "" : "";
+                var display = user.TryGetProperty("displayName", out var d) ? d.GetString() ?? "" : "";
+                var mail = user.TryGetProperty("mail", out var m) ? m.GetString() ?? "" : "";
+                bool enabled = user.TryGetProperty("accountEnabled", out var e) && e.ValueKind == JsonValueKind.True;
+                var assignedNames = new List<string>();
+                if (user.TryGetProperty("assignedLicenses", out var assigned) && assigned.ValueKind == JsonValueKind.Array)
+                    foreach (var license in assigned.EnumerateArray())
+                    {
+                        var id = license.TryGetProperty("skuId", out var skuId) ? skuId.GetString() ?? "" : "";
+                        if (skuNames.TryGetValue(id, out var skuName)) assignedNames.Add(skuName);
+                    }
+
+                var answer = "Estado de la cuenta: " + (enabled ? "habilitada" : "deshabilitada") +
+                    ".\nLicencias asignadas: " + (assignedNames.Count == 0 ? "ninguna detectada" : string.Join(", ", assignedNames.Distinct()));
+                foreach (var key in new[] { upn, mail, display }.Where(v => !string.IsNullOrWhiteSpace(v)))
+                    _assistantUserIndex[NormalizeAssistantText(key)] = answer;
+            }
+        }
+        catch (Exception ex) { LogDiagnostic("Error al crear índice de usuarios para el asistente: " + ex); }
     }
 
     private static string NormalizeAssistantText(string value)
