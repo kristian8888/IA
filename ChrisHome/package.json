@@ -22,17 +22,12 @@
     "files": [
       "main.js",
       "preload.js",
-      "index.html",
-      "styles.css",
-      "app.js",
-      "manifest.webmanifest",
-      "icons/**/*"
+      "index.html"
     ],
     "win": {
       "target": [
         "nsis"
-      ],
-      "icon": "icons/icon.ico"
+      ]
     },
     "nsis": {
       "oneClick": false,
