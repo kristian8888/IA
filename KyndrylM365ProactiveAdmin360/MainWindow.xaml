@@ -49,7 +49,7 @@
      <Border Height="1" Background="#263849" Margin="0,0,0,13"/>
      <TextBlock Text="DESARROLLADO POR" Foreground="#71879A" FontSize="9"/>
      <TextBlock Text="Christian Grima" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="0,5,0,0"/>
-     <TextBlock Text="VERSION 0.3.1 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
+     <TextBlock Text="VERSION 0.3.3 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
     </StackPanel>
    </DockPanel>
   </Border>
@@ -59,6 +59,7 @@
      <StackPanel>
       <TextBlock Text="Centro de operaciones" Foreground="White" FontSize="29" FontWeight="SemiBold"/>
       <TextBlock Text="Monitorización, diagnóstico y respuesta · Microsoft 365 · Tenant SCA" Foreground="#91A5B8" FontSize="13" Margin="0,5,0,0"/>
+      <TextBlock x:Name="ActivityMessage" Text="Iniciando centro de operaciones…" Foreground="#FFB454" FontSize="11" Margin="0,8,0,0"/>
      </StackPanel>
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
       <Border Background="#172B2A" BorderBrush="#285548" BorderThickness="1" CornerRadius="18" Padding="13,9" Margin="0,0,10,0"><TextBlock x:Name="ConnectionStatus" Text="● NO CONECTADO" Foreground="#7ED6A5" FontSize="10" FontWeight="Bold"/></Border>
