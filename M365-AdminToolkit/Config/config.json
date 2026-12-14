@@ -1,0 +1,12 @@
+{
+  "Tenant": "contoso.onmicrosoft.com",
+  "DefaultReportFolder": "Reports",
+  "DefaultLogFolder": "Logs",
+  "Theme": {
+    "HeaderColor": "Cyan",
+    "SuccessColor": "Green",
+    "WarningColor": "Yellow",
+    "ErrorColor": "Red"
+  },
+  "Version": "1.0.0"
+}
