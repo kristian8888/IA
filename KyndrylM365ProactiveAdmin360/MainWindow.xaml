@@ -97,7 +97,7 @@
      </StackPanel>
     </Grid>
     <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12">
-     <DockPanel Margin="0,0,0,12"><TextBlock Text="CENTRO DE INCIDENCIAS Y RECOMENDACIONES" Foreground="White" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Ordenado por impacto" Foreground="#8293A2" FontSize="10" HorizontalAlignment="Right"/></DockPanel>
+     <StackPanel><DockPanel Margin="0,0,0,12"><TextBlock Text="CENTRO DE INCIDENCIAS Y RECOMENDACIONES" Foreground="White" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Ordenado por impacto" Foreground="#8293A2" FontSize="10" HorizontalAlignment="Right"/></DockPanel>
      <ItemsControl x:Name="FindingsItems">
       <ItemsControl.ItemTemplate><DataTemplate>
        <Border Background="#202D39" CornerRadius="7" Padding="13" Margin="0,0,0,8">
@@ -110,6 +110,7 @@
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
      <TextBlock x:Name="FindingsEmptyText" Text="Todavía no hay resultados. Ejecuta una actualización para analizar el tenant." Foreground="#8293A2" FontSize="12" Margin="0,8,0,0"/>
+     </StackPanel>
     </Border>
     <Border Style="{StaticResource Card}" Padding="20">
      <StackPanel>
