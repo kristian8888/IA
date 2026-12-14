@@ -11,7 +11,7 @@
   <SolidColorBrush x:Key="Muted" Color="#8FA2B5"/>
   <SolidColorBrush x:Key="Orange" Color="#FF6A00"/>
   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
-  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,14,14"/></Style>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,14,14"/><Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#000000" BlurRadius="18" ShadowDepth="4" Opacity="0.22"/></Setter.Value></Setter></Style>
   <Style x:Key="NavButton" TargetType="Button">
    <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#B8C6D3"/>
    <Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -23,9 +23,9 @@
   <Style x:Key="KpiLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="{StaticResource Muted}"/></Style>
   <Style TargetType="ProgressBar"><Setter Property="Height" Value="8"/><Setter Property="Background" Value="#263849"/><Setter Property="BorderThickness" Value="0"/></Style>
  </Window.Resources>
- <Grid>
+ <Grid Background="#0A111B">
   <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="#0D1824" BorderBrush="#243647" BorderThickness="0,0,1,0" Padding="18">
+  <Border Grid.Column="0" Background="#0B1723" BorderBrush="#243647" BorderThickness="0,0,1,0" Padding="18">
    <DockPanel LastChildFill="True">
     <StackPanel DockPanel.Dock="Top">
      <Border Background="#172737" CornerRadius="9" Padding="13" Margin="0,0,0,25">
@@ -58,7 +58,7 @@
    <StackPanel Margin="28,25,28,30">
     <DockPanel Margin="0,0,0,24">
      <StackPanel>
-      <TextBlock Text="Centro de operaciones" Foreground="White" FontSize="29" FontWeight="SemiBold"/>
+      <TextBlock Text="Centro de operaciones" Foreground="White" FontSize="31" FontWeight="SemiBold"/>
       <TextBlock Text="Monitorización, diagnóstico y respuesta · Microsoft 365 · Tenant SCA" Foreground="#91A5B8" FontSize="13" Margin="0,5,0,0"/>
       <TextBlock x:Name="ActivityMessage" Text="Iniciando centro de operaciones…" Foreground="#FFB454" FontSize="11" Margin="0,8,0,0"/>
      </StackPanel>
