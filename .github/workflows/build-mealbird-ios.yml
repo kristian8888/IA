@@ -10,16 +10,21 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
     defaults:
       run:
         working-directory: Mealbird-iOS
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: brew install --quiet xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
+      - name: Show Xcode version
+        run: xcodebuild -version
       - name: Build iOS Simulator app
         run: xcodebuild -project Mealbird.xcodeproj -scheme Mealbird -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator app
