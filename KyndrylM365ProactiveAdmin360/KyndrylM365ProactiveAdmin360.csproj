@@ -3,7 +3,7 @@
   <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF>
   <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
   <AssemblyName>Kyndryl.M365.ProactiveAdmin360</AssemblyName><RootNamespace>Kyndryl.M365.ProactiveAdmin360</RootNamespace>
-  <Version>0.2.0</Version><Authors>Christian Yalmar Grima Rodriguez</Authors><Company>Kyndryl</Company><Product>Kyndryl M365 Proactive Admin 360</Product>
+  <Version>0.2.2</Version><Authors>Christian Yalmar Grima Rodriguez</Authors><Company>Kyndryl</Company><Product>Kyndryl M365 Proactive Admin 360</Product>
  </PropertyGroup>
  <ItemGroup><PackageReference Include="Microsoft.Identity.Client" Version="4.77.1" /></ItemGroup>
 </Project>
