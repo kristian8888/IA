@@ -1,5 +1,5 @@
 name: Build Windows EXE
-# Rebuild with per-module Graph authentication and diagnostics
+# Build visual operations dashboard with health findings
 # Rebuild after v0.2.0 compile fix
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
-          name: Kyndryl-M365-Proactive-Admin-360-v0.2.2-win-x64
+          name: Kyndryl-M365-Proactive-Admin-360-v0.3.0-win-x64
           path: artifacts/win-x64/Kyndryl.M365.ProactiveAdmin360.exe
           if-no-files-found: error
           retention-days: 30
