@@ -186,6 +186,7 @@ public partial class MainWindow : Window
         }
 
         BuildLicenseAssignmentSummary();
+        BuildCompactAssistantSummaries();
         UpdateIntelligenceMetrics();
         LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
         if (errors.Count == 0)
@@ -265,6 +266,59 @@ public partial class MainWindow : Window
             }
         }
         return JsonSerializer.Serialize(new { value = all });
+    }
+
+    private void BuildCompactAssistantSummaries()
+    {
+        try
+        {
+            if (_cachedModuleData.TryGetValue("Resumen de licencias por usuario", out var licenses))
+            {
+                var lines = licenses.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                _cachedModuleData["Resumen de licencias por usuario"] = string.Join(Environment.NewLine, lines);
+            }
+
+            if (_cachedModuleData.TryGetValue("Sitios SharePoint", out var sitesJson))
+            {
+                using var doc = JsonDocument.Parse(sitesJson);
+                int count = doc.RootElement.TryGetProperty("value", out var values) && values.ValueKind == JsonValueKind.Array ? values.GetArrayLength() : 0;
+                _cachedModuleData["Resumen de SharePoint"] = "Sitios recuperados: " + count.ToString("N0") + ".";
+            }
+
+            if (_cachedModuleData.TryGetValue("Salud de servicios", out var healthJson))
+            {
+                using var doc = JsonDocument.Parse(healthJson);
+                var issues = doc.RootElement.GetProperty("value").EnumerateArray()
+                    .Select(item => new {
+                        Name = item.TryGetProperty("service", out var n) ? n.GetString() ?? "Servicio" : "Servicio",
+                        Status = item.TryGetProperty("status", out var st) ? st.GetString() ?? "unknown" : "unknown"
+                    })
+                    .Where(x => !x.Status.Equals("serviceOperational", StringComparison.OrdinalIgnoreCase) &&
+                                !x.Status.Equals("serviceRestored", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+                _cachedModuleData["Resumen de Service Health"] = issues.Length == 0
+                    ? "No se han detectado servicios degradados en la última consulta."
+                    : "Servicios con estado distinto de operativo (" + issues.Length + "):\n" +
+                      string.Join("\n", issues.Select(x => "• " + x.Name + " — " + x.Status));
+            }
+
+            if (_cachedModuleData.TryGetValue("Auditoría de directorio", out var auditJson))
+            {
+                using var doc = JsonDocument.Parse(auditJson);
+                var events = doc.RootElement.TryGetProperty("value", out var values) && values.ValueKind == JsonValueKind.Array
+                    ? values.EnumerateArray().Take(8).Select(item =>
+                    {
+                        var activity = item.TryGetProperty("activityDisplayName", out var a) ? a.GetString() : "Actividad";
+                        var when = item.TryGetProperty("activityDateTime", out var dt) ? dt.GetString() : "";
+                        var actor = "Actor no disponible";
+                        if (item.TryGetProperty("initiatedBy", out var by) && by.TryGetProperty("user", out var user) &&
+                            user.TryGetProperty("userPrincipalName", out var upn)) actor = upn.GetString() ?? actor;
+                        return "• " + when + " | " + activity + " | " + actor;
+                    }).ToArray() : Array.Empty<string>();
+                _cachedModuleData["Resumen de auditoría"] = events.Length == 0 ? "No hay eventos en la muestra recuperada." : string.Join("\n", events);
+            }
+        }
+        catch (Exception ex) { LogDiagnostic("Error al crear resúmenes compactos para el asistente: " + ex); }
     }
 
     private void BuildLicenseAssignmentSummary()
@@ -526,13 +580,14 @@ public partial class MainWindow : Window
         try
         {
             // Snapshot rápido en el hilo de UI; búsqueda y análisis fuera del hilo gráfico.
-            var snapshot = _cachedModuleData.ToArray();
-            var answer = await Task.Run(() =>
-            {
-                var context = string.Join(Environment.NewLine + Environment.NewLine,
-                    snapshot.Select(kv => "MÓDULO: " + kv.Key + Environment.NewLine + kv.Value));
-                return BuildLocalAssistantAnswer(question, context);
-            });
+            // Solo se copian resúmenes pequeños. Nunca se serializan ni recorren 10.000 usuarios
+            // o miles de sitios cada vez que el usuario formula una pregunta.
+            var snapshot = _cachedModuleData
+                .Where(kv => kv.Key.StartsWith("Resumen", StringComparison.OrdinalIgnoreCase) ||
+                             kv.Key == "Salud de servicios" ||
+                             kv.Key == "Resumen de licencias por usuario")
+                .ToDictionary(kv => kv.Key, kv => kv.Value);
+            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot));
             if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
         }
         catch (Exception ex)
@@ -571,39 +626,54 @@ public partial class MainWindow : Window
         return border;
     }
 
-    private static string BuildLocalAssistantAnswer(string question, string context)
+    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data)
     {
-        if (string.IsNullOrWhiteSpace(context))
-            return "Todavía no tengo datos recopilados. Abre primero los módulos del panel (Salud, Identidad, SharePoint, Licencias o Auditoría) y vuelve a preguntarme. No consultaré Internet ni completaré la respuesta con datos externos.";
+        if (data.Count == 0)
+            return "Aún no hay resúmenes locales disponibles. Comprueba que la recopilación inicial haya terminado.";
 
-        var normalizedQuestion = NormalizeAssistantText(question);
-        if (normalizedQuestion.Contains("e5", StringComparison.Ordinal) && context.Contains("Resumen de licencias por usuario", StringComparison.OrdinalIgnoreCase))
+        var q = NormalizeAssistantText(question);
+        var licenseSummary = data.TryGetValue("Resumen de licencias por usuario", out var ls) ? ls : "";
+
+        if (q.Contains("e5", StringComparison.Ordinal) || q.Contains("licencia", StringComparison.Ordinal) || q.Contains("sku", StringComparison.Ordinal))
         {
-            var e5Lines = context.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(line => NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal))
-                .Distinct().ToArray();
-            if (e5Lines.Length > 0) return "Asignaciones de licencias E5 encontradas en los datos recopilados:\n\n" + string.Join("\n", e5Lines.Select(line => "• " + line.Trim())) + "\n\nEl recuento corresponde a usuarios con ese SKU asignado en la consulta realizada.";
+            var relevant = licenseSummary.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => q.Contains("e5", StringComparison.Ordinal)
+                    ? NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal)
+                    : line.Contains(":", StringComparison.Ordinal) || line.Contains("SKU", StringComparison.OrdinalIgnoreCase))
+                .Take(15).ToArray();
+            if (relevant.Length > 0)
+                return "INFORME DE LICENCIAS · DATOS DE LA ÚLTIMA RECOPILACIÓN\n\n" +
+                    string.Join("\n", relevant.Select(x => "• " + x.Trim())) +
+                    "\n\nFuente: asignaciones de licencia de Entra ID y catálogo de SKU. No se han consultado servicios externos.";
         }
-        var terms = Regex.Split(normalizedQuestion, @"[^a-z0-9]+")
-            .Where(t => t.Length >= 2).Distinct().ToArray();
-        if (terms.Length == 0)
-            return "Hazme una pregunta concreta sobre los datos del tenant que ya has consultado.";
 
-        var lines = context.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim()).Where(s => s.Length > 2).Distinct();
-        var matches = lines.Select(line => new
-            {
-                Line = line,
-                Score = terms.Count(term => NormalizeAssistantText(line).Contains(term, StringComparison.Ordinal))
-            })
-            .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ThenBy(x => x.Line.Length).Take(12).ToArray();
+        if (q.Contains("usuario", StringComparison.Ordinal) || q.Contains("cuenta", StringComparison.Ordinal))
+        {
+            var lines = licenseSummary.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => line.StartsWith("USUARIOS ", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (lines.Length > 0) return "DIRECTORIO DE IDENTIDAD\n\n" + string.Join("\n", lines.Select(x => "• " + x)) +
+                "\n\nFuente: Microsoft Graph · users. Muestra limitada a los registros recuperados en la última sincronización.";
+        }
 
-        if (matches.Length == 0)
-            return "No encuentro esa información entre los datos recopilados. Actualiza el módulo correspondiente y vuelve a consultarme. No voy a inventar una respuesta.";
+        if (q.Contains("sitio", StringComparison.Ordinal) || q.Contains("sharepoint", StringComparison.Ordinal) || q.Contains("onedrive", StringComparison.Ordinal))
+        {
+            var siteLine = data.TryGetValue("Resumen de SharePoint", out var sites) ? sites : "No hay resumen de sitios disponible.";
+            return "COLABORACIÓN · SHAREPOINT\n\n" + siteLine + "\n\nFuente: Microsoft Graph · sites. El número representa los sitios devueltos por la consulta, no una auditoría de permisos.";
+        }
 
-        return "He encontrado esta información en los módulos consultados:\n\n" +
-            string.Join("\n", matches.Select(m => "• " + (m.Line.Length > 420 ? m.Line[..420] + "…" : m.Line))) +
-            "\n\nEsta respuesta se basa únicamente en los datos locales de esta sesión.";
+        if (q.Contains("degrad", StringComparison.Ordinal) || q.Contains("interrump", StringComparison.Ordinal) || q.Contains("servicio", StringComparison.Ordinal) || q.Contains("salud", StringComparison.Ordinal))
+        {
+            if (data.TryGetValue("Resumen de Service Health", out var health))
+                return "RADAR DE SERVICIOS\n\n" + health + "\n\nFuente: Microsoft 365 Service Communications API.";
+        }
+
+        if (q.Contains("auditor", StringComparison.Ordinal) || q.Contains("cambio", StringComparison.Ordinal) || q.Contains("actividad", StringComparison.Ordinal))
+        {
+            var audit = data.TryGetValue("Resumen de auditoría", out var a) ? a : "No hay resumen de auditoría disponible.";
+            return "PULSO DE CAMBIOS\n\n" + audit + "\n\nFuente: Microsoft Graph · directoryAudits. Es una muestra de los eventos recuperados.";
+        }
+
+        return "Puedo responder rápidamente sobre licencias y SKU, usuarios, sitios SharePoint, estado de servicios y eventos de auditoría. Prueba con una pregunta concreta, por ejemplo: «¿Cuántos usuarios tienen E5?» o «¿Qué servicios están degradados?». Solo utilizaré datos de la última recopilación.";
     }
 
     private static string NormalizeAssistantText(string value)
