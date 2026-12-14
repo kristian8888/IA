@@ -955,6 +955,45 @@ public partial class MainWindow : Window
                 "\n\nFuente: Microsoft Graph · users.";
         }
 
+        if (q.Contains("ocupa mas") || q.Contains("mas espacio") || q.Contains("mayor espacio") ||
+            q.Contains("almacenamiento") || q.Contains("storage") || q.Contains("mas grande"))
+        {
+            return "No puedo identificar todavía el sitio que más almacenamiento consume. La recopilación actual consulta el inventario de sitios de Graph, pero no recupera el uso de almacenamiento por sitio.\\n\\n" +
+                "Para responder con datos reales hay que incorporar el informe de uso de SharePoint (Reports API: getSharePointSiteUsageDetail), solicitar el permiso delegado Reports.Read.All y añadir columnas de almacenamiento usado, cuota y última actividad.\\n\\n" +
+                "No voy a ordenar los sitios por tamaño usando fechas, nombres o número de sitios: sería inventar el resultado.";
+        }
+
+        bool asksProactive = q.Contains("arreglar") || q.Contains("mejorar") || q.Contains("proactiv") ||
+            q.Contains("prioriza") || q.Contains("prioridad") || q.Contains("que harias") ||
+            q.Contains("por donde empiezo") || q.Contains("recomend") || q.Contains("oportunidad");
+        if (asksProactive)
+        {
+            var actions = new List<string>();
+            var healthSummary = data.TryGetValue("Resumen de Service Health", out var h) ? h : "";
+            if (!string.IsNullOrWhiteSpace(healthSummary) &&
+                !NormalizeAssistantText(healthSummary).Contains("no se han detectado servicios degradados"))
+                actions.Add("1. SALUD DEL SERVICIO · Revisar primero los servicios que Microsoft marca como no operativos.\\n   Evidencia: " + healthSummary.Replace("\\n", "\\n   ") +
+                    "\\n   Siguiente paso: abrir el detalle del servicio afectado, comprobar el impacto y registrar seguimiento.");
+            if (disabledLicensedUsers.Length > 0)
+                actions.Add("2. OPTIMIZACIÓN DE LICENCIAS · Revisar las cuentas deshabilitadas que aún conservan licencias.\\n   Evidencia: " +
+                    disabledLicensedUsers.Length.ToString("N0") + " cuentas detectadas.\\n   Siguiente paso: validar con el responsable si deben conservar la licencia; no retirarla automáticamente.");
+            if (e5Users.Length > 0)
+                actions.Add("3. GOBIERNO DE LICENCIAS · Contrastar las asignaciones E5 con la necesidad real de cada usuario.\\n   Evidencia: " +
+                    e5Users.Length.ToString("N0") + " usuarios con E5 asignada.\\n   Siguiente paso: segmentar por departamento/uso antes de proponer cambios.");
+            var auditSummary = data.TryGetValue("Resumen de auditoría", out var audit) ? audit : "";
+            if (!string.IsNullOrWhiteSpace(auditSummary) &&
+                !NormalizeAssistantText(auditSummary).Contains("no hay eventos"))
+                actions.Add("4. TRAZABILIDAD · Revisar los últimos eventos de auditoría recuperados y validar los cambios administrativos.\\n   Evidencia: " + auditSummary.Replace("\\n", "\\n   "));
+            else
+                actions.Add("4. AUDITORÍA · La última recopilación no contiene eventos. Revisar el permiso AuditLog.Read.All, el rango temporal y la disponibilidad de registros antes de concluir que no hubo cambios.");
+            actions.Add("5. SHAREPOINT · El inventario recuperado contiene " +
+                (data.TryGetValue("Resumen de SharePoint", out var siteSummary) ? siteSummary.Replace("Sitios recuperados: ", "").Replace(".", "") : "un número no disponible de sitios") +
+                " sitios. El inventario actual no incluye almacenamiento por sitio ni actividad detallada; incorporar el informe de uso antes de priorizar limpieza.");
+            return "MI PLAN PROACTIVO PARA EL TENANT · PRIORIZADO\\n\\n" +
+                (actions.Count > 0 ? string.Join("\\n\\n", actions) : "No tengo suficientes datos válidos para priorizar acciones. Ejecuta una actualización y revisa los módulos que aparecen como no disponibles.") +
+                "\\n\\nPuedo preparar un CSV de cualquiera de estas listas. Las recomendaciones son candidatas a revisión: no se ejecuta ningún cambio en el tenant.";
+        }
+
         if (q.Contains("sitio", StringComparison.Ordinal) || q.Contains("sharepoint", StringComparison.Ordinal) || q.Contains("onedrive", StringComparison.Ordinal))
         {
             var siteLine = data.TryGetValue("Resumen de SharePoint", out var sites) ? sites : "No hay resumen de sitios disponible.";
