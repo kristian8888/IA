@@ -758,20 +758,34 @@ public partial class MainWindow : Window
             q.Contains("que nombres") || q.Contains("quienes son") || q.Contains("lista de usuarios") ||
             q.Contains("muestrame los usuarios");
         if (asksForNames && lastTopic == "licencias" && e5Users.Length > 0)
-            return "USUARIOS CON LICENCIA E5 · ÚLTIMA SINCRONIZACIÓN\\n\\n" +
-                string.Join("\\n", e5Users.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
-                (e5Users.Length > 50 ? "\\n\\nMostrando 50 de " + e5Users.Length.ToString("N0") + " usuarios. Pídeme otra página para continuar." : "\\n\\nTotal: " + e5Users.Length.ToString("N0") + " usuarios.") +
-                "\\n\\nFuente: asignaciones de licencia de Microsoft Entra ID.";
+            return "USUARIOS CON LICENCIA E5 · ÚLTIMA SINCRONIZACIÓN\n\n" +
+                string.Join("\n", e5Users.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
+                (e5Users.Length > 50 ? "\n\nMostrando 50 de " + e5Users.Length.ToString("N0") + " usuarios. Pídeme otra página para continuar." : "\n\nTotal: " + e5Users.Length.ToString("N0") + " usuarios.") +
+                "\n\nFuente: asignaciones de licencia de Microsoft Entra ID.";
         if (asksForNames && lastTopic == "usuarios" && userIndex.Length > 0)
-            return "USUARIOS RECOPILADOS · MUESTRA DEL DIRECTORIO\\n\\n" +
-                string.Join("\\n", userIndex.Where(x => x.Key.Contains("@")).Take(30).Select(x => "• " + x.Key)) +
-                "\\n\\nLa búsqueda puede concretarse por nombre, UPN o correo.";
+            return "USUARIOS RECOPILADOS · MUESTRA DEL DIRECTORIO\n\n" +
+                string.Join("\n", userIndex.Where(x => x.Key.Contains("@")).Take(30).Select(x => "• " + x.Key)) +
+                "\n\nLa búsqueda puede concretarse por nombre, UPN o correo.";
 
 
         bool asksAboutSpecificUser = q.Contains("el usuario", StringComparison.Ordinal) ||
             q.Contains("este usuario", StringComparison.Ordinal) || q.Contains("la cuenta", StringComparison.Ordinal) ||
             q.Contains("tiene licencia", StringComparison.Ordinal) || q.Contains("tiene asignada", StringComparison.Ordinal);
         var emailMatch = Regex.Match(question, @"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", RegexOptions.IgnoreCase);
+        if (emailMatch.Success)
+        {
+            var emailKey = NormalizeAssistantText(emailMatch.Value);
+            var matchedUser = userIndex.FirstOrDefault(x => x.Key == emailKey);
+            if (!string.IsNullOrWhiteSpace(matchedUser.Key))
+                return "He localizado la cuenta en el directorio:\n\n" + matchedUser.Value +
+                    "\n\nFuente: Microsoft Entra ID · última sincronización.";
+        }
+        var namedUser = userIndex.Where(x => x.Key.Length >= 4 && !x.Key.Contains("@") && q.Contains(x.Key, StringComparison.Ordinal))
+            .OrderByDescending(x => x.Key.Length).FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(namedUser.Key))
+            return "He localizado al usuario que mencionas:\n\n" + namedUser.Value +
+                "\n\nFuente: Microsoft Entra ID · última sincronización.";
+
         if (asksAboutSpecificUser)
         {
             if (!emailMatch.Success)
@@ -791,10 +805,10 @@ public partial class MainWindow : Window
             if (q.Contains("e5", StringComparison.Ordinal))
             {
                 if ((q.Contains("quien") || q.Contains("usuarios") || q.Contains("nombres") || q.Contains("lista")) && e5Users.Length > 0)
-                    return "USUARIOS CON LICENCIA E5 · " + e5Users.Length.ToString("N0") + " RESULTADOS\\n\\n" +
-                        string.Join("\\n", e5Users.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
-                        (e5Users.Length > 50 ? "\\n\\nMostrando 50 de " + e5Users.Length.ToString("N0") + ". Pídeme «siguientes» para continuar." : "") +
-                        "\\n\\nFuente: asignaciones de licencia de Microsoft Entra ID.";
+                    return "USUARIOS CON LICENCIA E5 · " + e5Users.Length.ToString("N0") + " RESULTADOS\n\n" +
+                        string.Join("\n", e5Users.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
+                        (e5Users.Length > 50 ? "\n\nMostrando 50 de " + e5Users.Length.ToString("N0") + ". Pídeme «siguientes» para continuar." : "") +
+                        "\n\nFuente: asignaciones de licencia de Microsoft Entra ID.";
                 var e5 = licenseLines.Where(line => NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal) &&
                     !NormalizeAssistantText(line).Contains("usuarios totales", StringComparison.Ordinal)).ToArray();
                 if (e5.Length > 0)
@@ -840,9 +854,9 @@ public partial class MainWindow : Window
         {
             if (disabledLicensedUsers.Length == 0)
                 return "No hay cuentas deshabilitadas con licencias asignadas en la muestra recuperada.";
-            return "CUENTAS DESHABILITADAS QUE CONSERVAN LICENCIAS\\n\\n" +
-                string.Join("\\n", disabledLicensedUsers.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
-                "\\n\\nTotal detectado: " + disabledLicensedUsers.Length.ToString("N0") +
+            return "CUENTAS DESHABILITADAS QUE CONSERVAN LICENCIAS\n\n" +
+                string.Join("\n", disabledLicensedUsers.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
+                "\n\nTotal detectado: " + disabledLicensedUsers.Length.ToString("N0") +
                 ". Son candidatas a revisión, no una orden de retirada automática.";
         }
 
@@ -903,9 +917,9 @@ public partial class MainWindow : Window
                     _assistantDisabledLicensedUsers.Add(display + " (" + upn + ") — " + string.Join(", ", assignedNames.Distinct()));
 
                 var answer = "Nombre: " + display +
-                    "\\nUPN: " + upn +
-                    "\\nEstado: " + (enabled ? "habilitada" : "deshabilitada") +
-                    "\\nLicencias: " + (assignedNames.Count == 0 ? "ninguna detectada" : string.Join(", ", assignedNames.Distinct()));
+                    "\nUPN: " + upn +
+                    "\nEstado: " + (enabled ? "habilitada" : "deshabilitada") +
+                    "\nLicencias: " + (assignedNames.Count == 0 ? "ninguna detectada" : string.Join(", ", assignedNames.Distinct()));
                 if (assignedNames.Any(name => name.Contains("E5", StringComparison.OrdinalIgnoreCase)) ||
                     (user.TryGetProperty("assignedLicenses", out var e5Assigned) && e5Assigned.ValueKind == JsonValueKind.Array &&
                      e5Assigned.EnumerateArray().Any(lic => lic.TryGetProperty("skuId", out var skuId) && e5SkuIds.Contains(skuId.GetString() ?? ""))))
