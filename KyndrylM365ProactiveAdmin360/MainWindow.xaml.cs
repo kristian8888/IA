@@ -284,14 +284,18 @@ public partial class MainWindow : Window
         var values = doc.RootElement.GetProperty("value");
         _services.Clear();
         _findings.Clear();
-        int issues = 0, critical = 0, high = 0, info = 0;
+        int issues = 0, critical = 0, high = 0, info = 0, operational = 0, degraded = 0, interrupted = 0;
         foreach (var item in values.EnumerateArray())
         {
             string name = item.TryGetProperty("service", out var n) ? n.GetString() ?? "Servicio" : "Servicio";
             string status = item.TryGetProperty("status", out var s) ? s.GetString() ?? "unknown" : "unknown";
-            bool affected = !status.Equals("serviceOperational", StringComparison.OrdinalIgnoreCase)
-                && !status.Equals("serviceRestored", StringComparison.OrdinalIgnoreCase)
-                && !status.Equals("unknown", StringComparison.OrdinalIgnoreCase);
+            bool isOperational = status.Equals("serviceOperational", StringComparison.OrdinalIgnoreCase)
+                || status.Equals("serviceRestored", StringComparison.OrdinalIgnoreCase);
+            bool isInterrupted = status.Equals("serviceInterruption", StringComparison.OrdinalIgnoreCase);
+            bool affected = !isOperational && !status.Equals("unknown", StringComparison.OrdinalIgnoreCase);
+            if (isOperational) operational++;
+            else if (isInterrupted) interrupted++;
+            else if (affected) degraded++;
             string label = status switch {
                 "serviceOperational" => "OPERATIVO",
                 "serviceDegradation" => "DEGRADADO",
@@ -314,13 +318,23 @@ public partial class MainWindow : Window
                     name, severe ? Brushes.IndianRed : Brushes.Orange);
             }
         }
-        ServicesIssueValue.Text = issues.ToString();
+        ServicesTotalValue.Text = values.GetArrayLength().ToString();
+        ServiceOperationalValue.Text = operational.ToString();
+        ServiceDegradedValue.Text = degraded.ToString();
+        ServiceInterruptedValue.Text = interrupted.ToString();
         AlertsValue.Text = issues.ToString();
-        TenantHealthValue.Text = issues == 0 ? "Saludable" : "Requiere atención";
+        TenantHealthValue.Text = issues == 0 ? "Saludable" : "Atención";
         TenantHealthValue.Foreground = issues == 0 ? Brushes.MediumSeaGreen : Brushes.Orange;
-        CriticalBar.Value = issues == 0 ? 0 : (double)critical / issues * 100;
-        HighBar.Value = issues == 0 ? 0 : (double)high / issues * 100;
-        InfoBar.Value = 0;
+        int total = values.GetArrayLength();
+        double operationalPct = total == 0 ? 0 : (double)operational / total * 100;
+        double degradedPct = total == 0 ? 0 : (double)degraded / total * 100;
+        double interruptedPct = total == 0 ? 0 : (double)interrupted / total * 100;
+        OperationalBar.Value = operationalPct;
+        DegradedBar.Value = degradedPct;
+        InterruptedBar.Value = interruptedPct;
+        OperationalPercent.Text = operationalPct.ToString("0") + "%";
+        DegradedPercent.Text = degradedPct.ToString("0") + "%";
+        InterruptedPercent.Text = interruptedPct.ToString("0") + "%";
         if (issues == 0)
             AddFinding("OK", "No se detectan incidencias activas de servicio",
                 "Todos los servicios devueltos por Microsoft figuran operativos o restaurados.",
@@ -330,6 +344,7 @@ public partial class MainWindow : Window
         LastCollectionValue.Text = DateTime.Now.ToString("dd/MM HH:mm:ss");
         SetStatus("CONECTADO · SCA", "#7ED6A5");
         OutputBox.Text = "SALUD DE SERVICIOS MICROSOFT 365\nServicios recibidos: " + values.GetArrayLength() +
+            "\nOperativos: " + operational + "\nDegradados: " + degraded + "\nInterrumpidos: " + interrupted +
             "\nIncidencias activas: " + issues + "\n\n" + JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true });
     }
 
