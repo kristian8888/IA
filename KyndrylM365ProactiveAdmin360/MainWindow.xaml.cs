@@ -678,8 +678,8 @@ public partial class MainWindow : Window
             q.Contains("optimizar", StringComparison.Ordinal) || q.Contains("licencia sin usar", StringComparison.Ordinal))
         {
             var waste = data.TryGetValue("Resumen de cuentas con posible desperdicio", out var w) ? w : "No hay datos suficientes para calcular este indicador.";
-            return "OPORTUNIDAD DE OPTIMIZACIÓN\\n\\n" + waste +
-                "\\n\\nCruce de accountEnabled y assignedLicenses en Entra ID. Es una lista de revisión, no una recomendación automática de baja.";
+            return "OPORTUNIDAD DE OPTIMIZACIÓN\n\n" + waste +
+                "\n\nCruce de accountEnabled y assignedLicenses en Entra ID. Es una lista de revisión, no una recomendación automática de baja.";
         }
 
         if (q.Contains("auditor", StringComparison.Ordinal) || q.Contains("cambio", StringComparison.Ordinal) || q.Contains("actividad", StringComparison.Ordinal))
