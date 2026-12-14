@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         Loaded -= MainWindow_Loaded;
         await Task.Delay(350);
         if (!IsVisible) return;
-        Connect_Click(this, new RoutedEventArgs());
+        await ConnectAsync();
     }
 
 
@@ -86,7 +86,9 @@ public partial class MainWindow : Window
         ShowText("Configuración guardada.\nTenant fijado: " + TenantId + "\nClient ID: " + _clientId);
     }
 
-    private async void Connect_Click(object sender, RoutedEventArgs e)
+    private async void Connect_Click(object sender, RoutedEventArgs e) => await ConnectAsync();
+
+    private async Task ConnectAsync()
     {
         ConnectButton.IsEnabled = false;
         try
@@ -97,7 +99,9 @@ public partial class MainWindow : Window
 
             File.WriteAllText(ConfigPath(), JsonSerializer.Serialize(new { clientId = _clientId }));
             SetStatus("AUTENTICANDO…", "#FFB454");
+            SetActivity("Abriendo autenticación de Microsoft Entra ID…", "#FFB454");
             ShowText("Abriendo autenticación de Microsoft Entra ID…");
+            LogDiagnostic("Inicio de autenticación. Client ID: " + _clientId);
 
             _pca = PublicClientApplicationBuilder.Create(_clientId)
                 .WithAuthority("https://login.microsoftonline.com/" + TenantId)
@@ -112,13 +116,46 @@ public partial class MainWindow : Window
 
             EnsureScaTenant(_auth);
             SetStatus("CONECTADO · SCA", "#7ED6A5");
-            await LoadOverviewAsync();
-            await LoadHealthDashboardAsync();
+            SetActivity("Autenticación correcta. Validando permisos y consultando el tenant…", "#7ED6A5");
+            LogDiagnostic("Autenticación correcta. TenantId: " + _auth.TenantId + "; Account: " + (_auth.Account?.Username ?? "no disponible"));
+
+            try
+            {
+                await LoadOverviewAsync();
+                SetActivity("Conectado a SCA. Cargando salud de servicios…", "#7ED6A5");
+            }
+            catch (Exception ex)
+            {
+                LogDiagnostic("Error al consultar organización/usuario: " + ex);
+                SetActivity("Autenticado, pero falló la consulta inicial: " + ex.Message, "#FF7777");
+                ShowText("AUTENTICACIÓN CORRECTA, PERO FALLÓ LA CONSULTA INICIAL\n\n" + ex.Message +
+                    "\n\nRevisa el permiso delegado y el consentimiento en Entra ID. La aplicación permanecerá abierta.");
+                return;
+            }
+
+            try
+            {
+                await LoadHealthDashboardAsync();
+                SetActivity("Conectado a SCA · Datos de salud actualizados.", "#7ED6A5");
+            }
+            catch (Exception ex)
+            {
+                LogDiagnostic("Error al cargar Service Health: " + ex);
+                SetActivity("Conectado, pero no se pudo cargar Service Health: " + ex.Message, "#FFB454");
+                AddFinding("ALTA", "No se pudo consultar la salud de servicios", ex.Message,
+                    "Verifica ServiceHealth.Read.All y el consentimiento administrativo.", "Service Health", Brushes.Orange);
+                ShowText("CONEXIÓN CORRECTA CON SCA\n\nLa autenticación y la consulta inicial se han completado, pero Service Health ha fallado:\n\n" + ex.Message +
+                    "\n\nLa aplicación sigue abierta. Puedes entrar en los módulos y revisar el registro técnico.");
+            }
         }
         catch (Exception ex)
         {
+            LogDiagnostic("Fallo en conexión: " + ex);
             SetStatus("ERROR DE CONEXIÓN", "#FF7777");
-            ShowText("NO SE PUDO COMPLETAR LA CONEXIÓN\n\n" + ex.Message);
+            SetActivity("No se pudo completar la conexión: " + ex.Message, "#FF7777");
+            ShowText("NO SE PUDO COMPLETAR LA CONEXIÓN\n\n" + ex.Message +
+                "\n\nLa aplicación permanecerá abierta. Registro: " + LogPath());
+            MessageBox.Show(ex.Message + "\n\nConsulta el registro en:\n" + LogPath(), "Error de conexión Microsoft 365", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { ConnectButton.IsEnabled = true; }
     }
@@ -369,6 +406,25 @@ public partial class MainWindow : Window
     }
 
     private void ShowText(string value) => OutputBox.Text = value;
+
+    private static string LogPath()
+    {
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kyndryl", "M365ProactiveAdmin360", "Logs");
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, "startup-diagnostic.log");
+    }
+
+    private static void LogDiagnostic(string message)
+    {
+        try { File.AppendAllText(LogPath(), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine + Environment.NewLine); }
+        catch { }
+    }
+
+    private void SetActivity(string message, string color)
+    {
+        ActivityMessage.Text = message;
+        ActivityMessage.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
 
     private void SetStatus(string text, string color)
     {
