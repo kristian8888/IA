@@ -1,4 +1,5 @@
 name: Build Windows EXE
+# Rebuild after v0.2.0 compile fix
 on:
   workflow_dispatch:
   push:
