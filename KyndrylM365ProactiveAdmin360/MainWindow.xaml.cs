@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     };
     private IPublicClientApplication? _pca;
     private AuthenticationResult? _auth;
-    private readonly HttpClient _http = new();
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(60) };
     private string _clientId = "10ca6e98-0a8e-4028-b5f2-29acb4674286";
 
     public MainWindow()
@@ -83,7 +83,7 @@ public partial class MainWindow : Window
                 .WithDefaultRedirectUri()
                 .Build();
 
-            _auth = await _pca.AcquireTokenInteractive(GraphScopes)
+            _auth = await _pca.AcquireTokenInteractive(SignInScopes)
                 .WithPrompt(Prompt.SelectAccount)
                 .WithUseEmbeddedWebView(false)
                 .WithParentActivityOrWindow(new WindowInteropHelper(this).Handle)
@@ -124,8 +124,8 @@ public partial class MainWindow : Window
 
     private async Task LoadOverviewAsync()
     {
-        var meTask = GraphGetAsync("me?$select=displayName,userPrincipalName");
-        var orgTask = GraphGetAsync("organization?$select=displayName,id,verifiedDomains");
+        var meTask = GraphGetAsync("me?$select=displayName,userPrincipalName", SignInScopes);
+        var orgTask = GraphGetAsync("organization?$select=displayName,id,verifiedDomains", OrgScopes);
         await Task.WhenAll(meTask, orgTask);
         using var me = JsonDocument.Parse(await meTask);
         using var org = JsonDocument.Parse(await orgTask);
@@ -151,36 +151,36 @@ public partial class MainWindow : Window
 
         try
         {
-            ShowText("Consultando Microsoft Graph…");
+            SetStatus("CONSULTANDO GRAPH…", "#FFB454");\n            ShowText("Consultando " + module + " en Microsoft Graph…\\nLa consulta puede tardar unos segundos.");
             switch (module)
             {
                 case "Overview": await LoadOverviewAsync(); break;
                 case "Salud del tenant":
-                    ShowJson("SALUD DE SERVICIOS MICROSOFT 365", await GraphGetAsync("admin/serviceAnnouncement/healthOverviews"));
+                    ShowJson("SALUD DE SERVICIOS MICROSOFT 365", await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes));
                     break;
                 case "Identidad y seguridad":
-                    ShowJson("USUARIOS DE ENTRA ID (primeros 50)", await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50"));
+                    ShowJson("USUARIOS DE ENTRA ID (primeros 50)", await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50", UserScopes));
                     break;
                 case "Exchange Online":
                     ShowText("EXCHANGE ONLINE\n\nSe requiere Reports.Read.All y el endpoint de informes de uso. La consulta de buzones individuales no se obtiene de este módulo Graph; se integrará con Exchange Online PowerShell en una fase posterior.\n\nLa conexión Microsoft Graph está activa.");
                     break;
                 case "SharePoint y OneDrive":
-                    ShowJson("SITIOS SHAREPOINT (búsqueda *)", await GraphGetAsync("sites?search=*"));
+                    ShowJson("SITIOS SHAREPOINT (búsqueda *)", await GraphGetAsync("sites?search=*&$top=50", SiteScopes));
                     break;
                 case "Microsoft Teams":
                     ShowText("MICROSOFT TEAMS\n\nLa conexión Graph está activa. Los informes de actividad de Teams requieren Reports.Read.All y pueden tardar en generarse. La consulta de calidad de llamadas requiere además CallRecords.Read.All y su consentimiento administrativo.");
                     break;
                 case "Licencias":
-                    ShowJson("LICENCIAS Y SKU DEL TENANT", await GraphGetAsync("subscribedSkus"));
+                    ShowJson("LICENCIAS Y SKU DEL TENANT", await GraphGetAsync("subscribedSkus", OrgScopes));
                     break;
                 case "Auditoría y cambios":
-                    ShowJson("AUDITORÍA DE DIRECTORIO (últimos 25)", await GraphGetAsync("auditLogs/directoryAudits?$top=25"));
+                    ShowJson("AUDITORÍA DE DIRECTORIO (últimos 25)", await GraphGetAsync("auditLogs/directoryAudits?$top=25", AuditScopes));
                     break;
                 case "Automatizaciones":
                     ShowText("CENTRO DE AUTOMATIZACIONES\n\nLa conexión está activa. Esta versión no ejecuta cambios ni tareas programadas. Las automatizaciones se habilitarán con políticas, registro y confirmación explícita.");
                     break;
                 case "Configuración":
-                    ShowText("CONFIGURACIÓN\n\nTenant fijado: " + TenantId + "\nClient ID: " + _clientId + "\nPermisos delegados solicitados: " + string.Join(", ", GraphScopes) + "\n\nEl Client ID se guarda en %APPDATA%\\Kyndryl\\M365ProactiveAdmin360\\settings.json. No se guardan contraseñas ni tokens.");
+                    ShowText("CONFIGURACIÓN\n\nTenant fijado: " + TenantId + "\nClient ID: " + _clientId + "\nPermisos delegados solicitados: " + string.Join(", ", SignInScopes.Concat(OrgScopes).Concat(UserScopes).Concat(HealthScopes).Concat(SiteScopes).Concat(ReportScopes).Concat(AuditScopes).Distinct()) + "\n\nEl Client ID se guarda en %APPDATA%\\Kyndryl\\M365ProactiveAdmin360\\settings.json. No se guardan contraseñas ni tokens.");
                     break;
             }
         }
