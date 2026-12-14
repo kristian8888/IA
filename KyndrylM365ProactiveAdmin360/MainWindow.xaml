@@ -75,7 +75,7 @@
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,15">
-       <StackPanel><TextBlock Text="TENANT INTELLIGENCE / LIVE SIGNALS" Foreground="#FF8A35" FontSize="10" FontWeight="Bold"/><TextBlock Text="Panel de señales y oportunidades" Foreground="White" FontSize="19" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Cruce de señales reales para descubrir riesgos y oportunidades que los contadores aislados no muestran." Foreground="#91A5B8" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+       <StackPanel><TextBlock Text="TENANT INTELLIGENCE / LIVE SIGNALS" Foreground="#FF8A35" FontSize="10" FontWeight="Bold"/><TextBlock Text="Radar de riesgo, coste e impacto" Foreground="White" FontSize="19" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Investiga relaciones entre identidad, licencias, servicios y cambios. Prioriza qué revisar y por qué, con evidencias del tenant." Foreground="#91A5B8" FontSize="10" Margin="0,4,0,0"/></StackPanel>
        <Border Background="#1B332F" BorderBrush="#2B5C4D" BorderThickness="1" CornerRadius="15" Padding="10,7" VerticalAlignment="Center"><TextBlock Text="DATOS DEL TENANT · NO SIMULADOS" Foreground="#79D6A4" FontSize="9" FontWeight="Bold"/></Border>
       </DockPanel>
       <Grid Grid.Row="1">
@@ -131,7 +131,7 @@
      </StackPanel>
     </Grid>
     <Border Style="{StaticResource Card}" Padding="21" Margin="0,0,0,14">
-     <StackPanel><DockPanel Margin="0,0,0,15"><StackPanel><TextBlock Text="Cola de investigación priorizada" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Hallazgos respaldados por telemetría y siguiente paso recomendado" Foreground="#8298AA" FontSize="10" Margin="0,4,0,0"/></StackPanel><Border Background="#2B261F" CornerRadius="5" Padding="8,5"><TextBlock Text="PRIORIZACIÓN AUTOMÁTICA" Foreground="#FFB454" FontSize="9" FontWeight="Bold"/></Border></DockPanel>
+     <StackPanel><DockPanel Margin="0,0,0,15"><StackPanel><TextBlock Text="Investigaciones priorizadas · qué revisar primero" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Hallazgos respaldados por telemetría y siguiente paso recomendado" Foreground="#8298AA" FontSize="10" Margin="0,4,0,0"/></StackPanel><Border Background="#2B261F" CornerRadius="5" Padding="8,5"><TextBlock Text="PRIORIZACIÓN AUTOMÁTICA" Foreground="#FFB454" FontSize="9" FontWeight="Bold"/></Border></DockPanel>
       <ItemsControl x:Name="FindingsItems"><ItemsControl.ItemTemplate><DataTemplate><Border Background="#192938" BorderBrush="#2B3D4D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,9"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Border Background="{Binding SeverityBrush}" CornerRadius="4" Padding="8,6" VerticalAlignment="Top"><TextBlock Text="{Binding Severity}" Foreground="#101820" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/></Border><StackPanel Grid.Column="1" Margin="13,0,15,0"><TextBlock Text="{Binding Title}" Foreground="White" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding Description}" Foreground="#A8B8C6" FontSize="10" Margin="0,4,0,0"/><TextBlock Text="{Binding Recommendation}" Foreground="#FF9A4D" FontSize="10" Margin="0,7,0,0"/></StackPanel><TextBlock Grid.Column="2" Text="{Binding Area}" Foreground="#8298AA" FontSize="9" VerticalAlignment="Center"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
       <TextBlock x:Name="FindingsEmptyText" Text="No hay resultados todavía. Actualiza el tenant para iniciar el diagnóstico." Foreground="#8298AA" FontSize="11" Margin="0,8,0,0"/>
      </StackPanel>
@@ -191,7 +191,7 @@
   </Button>
 
   <Border x:Name="AssistantPopup" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-          Width="440" Height="610" Margin="0,0,28,92" Background="#101B28"
+          Width="500" Height="660" Margin="0,0,28,92" Background="#101B28"
           BorderBrush="#FF6A00" BorderThickness="1.5" CornerRadius="18"
           Visibility="Collapsed" Panel.ZIndex="30">
    <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="30" ShadowDepth="8" Opacity="0.65"/></Border.Effect>
@@ -207,27 +207,31 @@
          <TextBlock Text="✦" Foreground="#101820" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel>
-         <TextBlock Text="Asistente M365" Foreground="White" FontSize="16" FontWeight="Bold"/>
+         <TextBlock Text="Copiloto de inteligencia" Foreground="White" FontSize="16" FontWeight="Bold"/>
          <TextBlock Text="COPILOTO DE OPERACIONES · SCA" Foreground="#FF9A4D" FontSize="9" FontWeight="Bold" Margin="0,3,0,0"/>
         </StackPanel>
        </StackPanel>
-       <TextBlock Text="Asistente contextual del tenant · respuestas basadas en la última sincronización · sin consultas externas." Foreground="#A8B8C6" FontSize="10" Margin="0,12,8,0"/>
+       <TextBlock Text="Pregunta como hablarías con un compañero. Puedes pedir detalles y continuar con «dime los nombres», «ordénalos» o «¿por qué?»." Foreground="#A8B8C6" FontSize="10" Margin="0,12,8,0" TextWrapping="Wrap"/>
       </StackPanel>
-      <Button Grid.Column="1" Content="✕" Click="AssistantClose_Click" Background="#263849" Foreground="White" BorderThickness="0" Width="32" Height="32" FontSize="13" Cursor="Hand"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal"><Button Content="Nueva" Click="AssistantClear_Click" Background="#263849" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,0" FontSize="10"/><Button Content="✕" Click="AssistantClose_Click" Background="#263849" Foreground="White" BorderThickness="0" Width="32" Height="32" FontSize="13" Cursor="Hand"/></StackPanel>
      </Grid>
     </Border>
     <ScrollViewer Grid.Row="1" x:Name="AssistantChatScroll" VerticalScrollBarVisibility="Auto" Padding="15">
      <StackPanel x:Name="AssistantChatMessages">
       <Border Background="#1B2B3A" CornerRadius="12" Padding="13" Margin="0,0,28,10">
-       <TextBlock Text="Hola. Ya tengo los datos recopilados del tenant. Puedes preguntarme directamente por licencias, usuarios, servicios, cambios o una cuenta concreta. Si necesito identificar a alguien, te pediré su correo." Foreground="#E1EAF1" FontSize="12" TextWrapping="Wrap"/>
+       <TextBlock Text="¡Hola! Ya he cargado los datos disponibles del tenant. Pregúntame con naturalidad. Puedo buscar usuarios, comprobar licencias, listar nombres y explicar hallazgos. También puedes hacer preguntas de seguimiento sin repetir el contexto." Foreground="#E1EAF1" FontSize="12" TextWrapping="Wrap"/>
       </Border>
      </StackPanel>
     </ScrollViewer>
-    <WrapPanel Grid.Row="2" Margin="14,0,14,9">
-     <Button Content="Servicios degradados" Click="AssistantSuggestion_Click" Tag="¿Qué servicios están degradados?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
-     <Button Content="Licencias" Click="AssistantSuggestion_Click" Tag="Resume las licencias disponibles" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
-     <Button Content="Usuarios" Click="AssistantSuggestion_Click" Tag="¿Qué usuarios se han recopilado?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
-    </WrapPanel>
+    <StackPanel Grid.Row="2" Margin="14,0,14,9">
+     <TextBlock Text="PRUEBA A PREGUNTAR" Foreground="#8298AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
+     <WrapPanel>
+      <Button Content="¿Quiénes tienen E5?" Click="AssistantSuggestion_Click" Tag="¿Qué usuarios tienen licencia E5?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Cuentas con licencias" Click="AssistantSuggestion_Click" Tag="Dime las cuentas deshabilitadas que conservan licencias" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Servicios afectados" Click="AssistantSuggestion_Click" Tag="¿Qué servicios están degradados y qué impacto tienen?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Cambios recientes" Click="AssistantSuggestion_Click" Tag="¿Qué cambios recientes se han registrado?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+     </WrapPanel>
+    </StackPanel>
     <Border Grid.Row="3" Background="#172737" CornerRadius="0,0,16,16" Padding="12">
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
