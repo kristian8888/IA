@@ -206,7 +206,7 @@ public partial class MainWindow : Window
         InsightUsersValue.Text = "—";
         InsightE5Value.Text = "—";
         InsightSitesValue.Text = "—";
-        InsightAuditValue.Text = "—";
+        InsightDisabledLicensedValue.Text = "—";
         try
         {
             if (_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var usersJson))
@@ -214,6 +214,17 @@ public partial class MainWindow : Window
                 using var usersDoc = JsonDocument.Parse(usersJson);
                 var users = usersDoc.RootElement.GetProperty("value").EnumerateArray().ToArray();
                 InsightUsersValue.Text = users.Length.ToString("N0");
+                int disabledWithLicense = users.Count(user =>
+                    user.TryGetProperty("accountEnabled", out var enabled) && enabled.ValueKind == JsonValueKind.False &&
+                    user.TryGetProperty("assignedLicenses", out var assigned) && assigned.ValueKind == JsonValueKind.Array &&
+                    assigned.GetArrayLength() > 0);
+                InsightDisabledLicensedValue.Text = disabledWithLicense.ToString("N0");
+                _cachedModuleData["Resumen de cuentas con posible desperdicio"] =
+                    disabledWithLicense == 0
+                    ? "No se han encontrado cuentas deshabilitadas con licencias asignadas en la muestra recuperada."
+                    : "Cuentas deshabilitadas que aún tienen una o más licencias asignadas: " + disabledWithLicense.ToString("N0") +
+                      ". Son candidatas a revisión; no se recomienda retirar licencias automáticamente.";
+
                 if (_cachedModuleData.TryGetValue("Catálogo de licencias", out var skusJson))
                 {
                     using var skusDoc = JsonDocument.Parse(skusJson);
@@ -233,11 +244,7 @@ public partial class MainWindow : Window
                 using var sitesDoc = JsonDocument.Parse(sitesJson);
                 InsightSitesValue.Text = sitesDoc.RootElement.TryGetProperty("value", out var sites) && sites.ValueKind == JsonValueKind.Array ? sites.GetArrayLength().ToString("N0") : "0";
             }
-            if (_cachedModuleData.TryGetValue("Auditoría de directorio", out var auditJson))
-            {
-                using var auditDoc = JsonDocument.Parse(auditJson);
-                InsightAuditValue.Text = auditDoc.RootElement.TryGetProperty("value", out var events) && events.ValueKind == JsonValueKind.Array ? events.GetArrayLength().ToString("N0") : "0";
-            }
+
         }
         catch (Exception ex) { LogDiagnostic("No se pudieron actualizar los indicadores de inteligencia: " + ex); }
     }
@@ -585,7 +592,7 @@ public partial class MainWindow : Window
             var snapshot = _cachedModuleData
                 .Where(kv => kv.Key.StartsWith("Resumen", StringComparison.OrdinalIgnoreCase) ||
                              kv.Key == "Salud de servicios" ||
-                             kv.Key == "Resumen de licencias por usuario")
+                             kv.Key == "Resumen de licencias por usuario" || kv.Key == "Resumen de cuentas con posible desperdicio")
                 .ToDictionary(kv => kv.Key, kv => kv.Value);
             var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot));
             if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
@@ -665,6 +672,14 @@ public partial class MainWindow : Window
         {
             if (data.TryGetValue("Resumen de Service Health", out var health))
                 return "RADAR DE SERVICIOS\n\n" + health + "\n\nFuente: Microsoft 365 Service Communications API.";
+        }
+
+        if (q.Contains("deshabilitad", StringComparison.Ordinal) || q.Contains("desperdicio", StringComparison.Ordinal) ||
+            q.Contains("optimizar", StringComparison.Ordinal) || q.Contains("licencia sin usar", StringComparison.Ordinal))
+        {
+            var waste = data.TryGetValue("Resumen de cuentas con posible desperdicio", out var w) ? w : "No hay datos suficientes para calcular este indicador.";
+            return "OPORTUNIDAD DE OPTIMIZACIÓN\\n\\n" + waste +
+                "\\n\\nCruce de accountEnabled y assignedLicenses en Entra ID. Es una lista de revisión, no una recomendación automática de baja.";
         }
 
         if (q.Contains("auditor", StringComparison.Ordinal) || q.Contains("cambio", StringComparison.Ordinal) || q.Contains("actividad", StringComparison.Ordinal))
