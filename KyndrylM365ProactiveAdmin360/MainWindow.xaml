@@ -67,6 +67,7 @@
       <Button x:Name="RefreshButton" Content="↻  ACTUALIZAR INTELIGENCIA" Click="Refresh_Click" Padding="17,11" Background="#FF6A00" Foreground="#101820" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
      </StackPanel>
     </DockPanel>
+    <StackPanel x:Name="OverviewContent">
     <Border Background="#172737" BorderBrush="#30475B" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,16">
      <DockPanel><StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="#FF6A00" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="ENTORNO SUPERVISADO" Foreground="#91A5B8" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/><TextBlock Text="  SEGURCAIXA ADESLAS · SCA" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="LastCollectionValue" Text="Última consulta: pendiente" Foreground="#91A5B8" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center"/></DockPanel>
     </Border>
@@ -142,6 +143,43 @@
     </Expander>
     <Expander Header="DETALLE TÉCNICO · RESPUESTA ORIGINAL DE MICROSOFT GRAPH" Foreground="#71879A" Margin="0,0,0,12"><TextBox x:Name="OutputBox" MinHeight="170" Padding="12" Background="#080E15" Foreground="#D7E1E9" BorderBrush="#263849" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True"/></Expander>
     <TextBlock Text="KYNDRYL M365 INTELLIGENCE CENTER  ·  Autor: Christian Grima" Foreground="#657B8E" FontSize="9" Margin="0,5,0,0"/>
+    </StackPanel>
+    <Border x:Name="ModuleContent" Visibility="Collapsed" Background="#101F2E" BorderBrush="#35516A" BorderThickness="1" CornerRadius="14" Padding="22" MinHeight="650">
+     <StackPanel>
+      <DockPanel Margin="0,0,0,20">
+       <StackPanel>
+        <TextBlock x:Name="ModuleEyebrow" Text="TENANT INTELLIGENCE" Foreground="#FF8A35" FontSize="10" FontWeight="Bold"/>
+        <TextBlock x:Name="ModulePageTitle" Text="Módulo" Foreground="White" FontSize="25" FontWeight="SemiBold" Margin="0,5,0,0"/>
+        <TextBlock x:Name="ModulePageSubtitle" Text="Datos consultados desde Microsoft Graph" Foreground="#91A5B8" FontSize="11" Margin="0,5,0,0"/>
+       </StackPanel>
+       <Button Content="← VOLVER AL RESUMEN" Click="BackToOverview_Click" Background="#263849" Foreground="White" BorderThickness="0" Padding="14,10" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid Margin="0,0,0,16">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Border Grid.Column="0" Background="#172B3B" CornerRadius="9" Padding="14" Margin="0,0,10,0"><StackPanel><TextBlock Text="ESTADO DE CONSULTA" Foreground="#8FA7BB" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="ModuleStatusValue" Text="Preparado" Foreground="#79D6A4" FontSize="19" FontWeight="Bold" Margin="0,6,0,0"/></StackPanel></Border>
+       <Border Grid.Column="1" Background="#172B3B" CornerRadius="9" Padding="14" Margin="0,0,10,0"><StackPanel><TextBlock Text="REGISTROS DISPONIBLES" Foreground="#8FA7BB" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="ModuleCountValue" Text="—" Foreground="White" FontSize="19" FontWeight="Bold" Margin="0,6,0,0"/></StackPanel></Border>
+       <Border Grid.Column="2" Background="#172B3B" CornerRadius="9" Padding="14"><StackPanel><TextBlock Text="ÚLTIMA ACTUALIZACIÓN" Foreground="#8FA7BB" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="ModuleUpdatedValue" Text="—" Foreground="White" FontSize="13" FontWeight="Bold" Margin="0,8,0,0"/></StackPanel></Border>
+      </Grid>
+      <TextBlock x:Name="ModuleSummaryText" Text="Resumen del módulo" Foreground="#DDE7EF" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,18"/>
+      <TextBlock Text="DATOS Y HALLAZGOS" Foreground="#FF8A35" FontSize="10" FontWeight="Bold" Margin="0,0,0,9"/>
+      <ItemsControl x:Name="ModuleItems">
+       <ItemsControl.ItemTemplate><DataTemplate>
+        <Border Background="#172B3B" BorderBrush="#2B4053" BorderThickness="1" CornerRadius="8" Padding="13" Margin="0,0,0,8">
+         <StackPanel>
+          <TextBlock Text="{Binding Title}" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding Detail}" Foreground="#A8B8C6" FontSize="10" Margin="0,4,0,0"/>
+          <TextBlock Text="{Binding Meta}" Foreground="#FF9A4D" FontSize="9" Margin="0,6,0,0"/>
+         </StackPanel>
+        </Border>
+       </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock x:Name="ModuleEmptyText" Text="No hay registros para mostrar en esta vista." Foreground="#8298AA" FontSize="11" Margin="0,8,0,0"/>
+      <Expander Header="VER RESPUESTA TÉCNICA ORIGINAL" Foreground="#8298AA" Margin="0,20,0,0">
+       <TextBox x:Name="ModuleRawText" MinHeight="180" MaxHeight="420" Padding="12" Background="#080E15" Foreground="#D7E1E9" BorderBrush="#263849" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True"/>
+      </Expander>
+     </StackPanel>
+    </Border>
+
    </StackPanel>
   </ScrollViewer>
 
