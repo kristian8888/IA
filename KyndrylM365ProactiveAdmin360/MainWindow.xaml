@@ -208,10 +208,10 @@
         </Border>
         <StackPanel>
          <TextBlock Text="Asistente M365" Foreground="White" FontSize="16" FontWeight="Bold"/>
-         <TextBlock Text="INTELIGENCIA LOCAL · TENANT SCA" Foreground="#FF9A4D" FontSize="9" FontWeight="Bold" Margin="0,3,0,0"/>
+         <TextBlock Text="COPILOTO DE OPERACIONES · SCA" Foreground="#FF9A4D" FontSize="9" FontWeight="Bold" Margin="0,3,0,0"/>
         </StackPanel>
        </StackPanel>
-       <TextBlock Text="Respuestas basadas exclusivamente en los datos recopilados por el panel. Sin Internet ni instalaciones." Foreground="#A8B8C6" FontSize="10" Margin="0,12,8,0"/>
+       <TextBlock Text="Asistente contextual del tenant · respuestas basadas en la última sincronización · sin consultas externas." Foreground="#A8B8C6" FontSize="10" Margin="0,12,8,0"/>
       </StackPanel>
       <Button Grid.Column="1" Content="✕" Click="AssistantClose_Click" Background="#263849" Foreground="White" BorderThickness="0" Width="32" Height="32" FontSize="13" Cursor="Hand"/>
      </Grid>
@@ -219,7 +219,7 @@
     <ScrollViewer Grid.Row="1" x:Name="AssistantChatScroll" VerticalScrollBarVisibility="Auto" Padding="15">
      <StackPanel x:Name="AssistantChatMessages">
       <Border Background="#1B2B3A" CornerRadius="12" Padding="13" Margin="0,0,28,10">
-       <TextBlock Text="Hola. Soy tu asistente del centro de operaciones. Pregúntame por servicios degradados, usuarios, sitios SharePoint, licencias o auditoría. Primero consulta los módulos para que pueda utilizar sus datos." Foreground="#E1EAF1" FontSize="12" TextWrapping="Wrap"/>
+       <TextBlock Text="Hola. Ya tengo los datos recopilados del tenant. Puedes preguntarme directamente por licencias, usuarios, servicios, cambios o una cuenta concreta. Si necesito identificar a alguien, te pediré su correo." Foreground="#E1EAF1" FontSize="12" TextWrapping="Wrap"/>
       </Border>
      </StackPanel>
     </ScrollViewer>
