@@ -24,7 +24,7 @@ jobs:
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
-          name: Kyndryl-M365-Proactive-Admin-360-v0.3.3-win-x64
+          name: Kyndryl-M365-Proactive-Admin-360-v0.3.4-win-x64
           path: artifacts/win-x64/Kyndryl.M365.ProactiveAdmin360.exe
           if-no-files-found: error
           retention-days: 30
