@@ -13,21 +13,21 @@
      <TextBlock Text="ADMIN 360" Foreground="White" FontSize="16" FontWeight="Bold"/>
      <TextBlock Text="SCA · TENANT EXCLUSIVO" Foreground="#AAB6C2" FontSize="10" Margin="0,5,0,24"/>
      <TextBlock Text="OPERACIONES" Foreground="#71808D" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
-     <Button Content="Overview" Tag="Overview" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Salud del tenant" Tag="Salud del tenant" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Identidad y seguridad" Tag="Identidad y seguridad" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Exchange Online" Tag="Exchange Online" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="SharePoint y OneDrive" Tag="SharePoint y OneDrive" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Microsoft Teams" Tag="Microsoft Teams" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Licencias" Tag="Licencias" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Auditoría y cambios" Tag="Auditoría y cambios" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Automatizaciones" Tag="Automatizaciones" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
-     <Button Content="Configuración" Tag="Configuración" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Overview" Tag="Overview" Style="{StaticResource NavButton}"/>
+     <Button Content="Salud del tenant" Tag="Salud del tenant" Style="{StaticResource NavButton}"/>
+     <Button Content="Identidad y seguridad" Tag="Identidad y seguridad" Style="{StaticResource NavButton}"/>
+     <Button Content="Exchange Online" Tag="Exchange Online" Style="{StaticResource NavButton}"/>
+     <Button Content="SharePoint y OneDrive" Tag="SharePoint y OneDrive" Style="{StaticResource NavButton}"/>
+     <Button Content="Microsoft Teams" Tag="Microsoft Teams" Style="{StaticResource NavButton}"/>
+     <Button Content="Licencias" Tag="Licencias" Style="{StaticResource NavButton}"/>
+     <Button Content="Auditoría y cambios" Tag="Auditoría y cambios" Style="{StaticResource NavButton}"/>
+     <Button Content="Automatizaciones" Tag="Automatizaciones" Style="{StaticResource NavButton}"/>
+     <Button Content="Configuración" Tag="Configuración" Style="{StaticResource NavButton}"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="0,15,0,0">
      <TextBlock Text="DESARROLLADO POR" Foreground="#71808D" FontSize="9"/>
      <TextBlock Text="Christian Yalmar Grima Rodriguez" Foreground="White" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
-     <TextBlock Text="Versión 0.2.0" Foreground="#71808D" FontSize="10" Margin="0,8,0,0"/>
+     <TextBlock Text="Versión 0.2.2" Foreground="#71808D" FontSize="10" Margin="0,8,0,0"/>
     </StackPanel>
    </DockPanel>
   </Border>
@@ -44,7 +44,7 @@
     </DockPanel>
     <UniformGrid Columns="2" Margin="0,0,0,18">
      <Border Background="#1B2732" CornerRadius="8" Padding="16" Margin="0,0,10,0">
-      <StackPanel><TextBlock Text="SALUD DEL TENANT" Foreground="#AAB6C2" FontSize="10"/><TextBlock x:Name="TenantHealthValue" Text="Sin consultar" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Text="Se actualiza al conectar" Foreground="#AAB6C2" FontSize="10"/></StackPanel>
+      <StackPanel><TextBlock Text="SALUD DEL TENANT" Foreground="#AAB6C2" FontSize="10"/><TextBlock x:Name="TenantHealthValue" Text="Sin consultar" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Text="Se actualiza al consultar" Foreground="#AAB6C2" FontSize="10"/></StackPanel>
      </Border>
      <Border Background="#1B2732" CornerRadius="8" Padding="16">
       <StackPanel><TextBlock Text="ÚLTIMA CONSULTA" Foreground="#AAB6C2" FontSize="10"/><TextBlock x:Name="LastCollectionValue" Text="Nunca" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Text="Hora local del equipo" Foreground="#AAB6C2" FontSize="10"/></StackPanel>
@@ -59,7 +59,7 @@
        <Button Content="Guardar configuración" Click="SaveSettings_Click" Padding="16,9" Margin="0,0,10,0" Background="#344452" Foreground="White" BorderThickness="0"/>
        <Button x:Name="ConnectButton" Content="Conectar con Microsoft 365" Click="Connect_Click" Padding="18,9" Background="#FF8200" Foreground="#101820" FontWeight="Bold" BorderThickness="0"/>
       </WrapPanel>
-      <TextBlock Text="Tenant bloqueado: cf64107d-d166-42fc-a7d6-9e68cd71674d · Inicio de sesión interactivo · Permisos delegados de lectura." Foreground="#AAB6C2" FontSize="10" Margin="0,10,0,0" TextWrapping="Wrap"/>
+      <TextBlock Text="Tenant bloqueado: cf64107d-d166-42fc-a7d6-9e68cd71674d · Inicio interactivo · Permisos delegados de lectura." Foreground="#AAB6C2" FontSize="10" Margin="0,10,0,0" TextWrapping="Wrap"/>
      </StackPanel>
     </Border>
     <Border Background="#1B2732" CornerRadius="8" Padding="20">
