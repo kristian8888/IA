@@ -42,6 +42,7 @@
      <Button Content="▣   Licencias" Tag="Licencias" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
      <TextBlock Text="GOBIERNO Y OPERACIÓN" Foreground="#71879A" FontSize="9" FontWeight="Bold" Margin="9,20,0,8"/>
      <Button Content="≡   Auditoría y cambios" Tag="Auditoría y cambios" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="✦   Asistente IA local" Tag="Asistente IA local" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
      <Button Content="⚙   Automatizaciones" Tag="Automatizaciones" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
      <Button Content="⌘   Configuración" Tag="Configuración" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
     </StackPanel>
@@ -49,7 +50,7 @@
      <Border Height="1" Background="#263849" Margin="0,0,0,13"/>
      <TextBlock Text="DESARROLLADO POR" Foreground="#71879A" FontSize="9"/>
      <TextBlock Text="Christian Grima" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="0,5,0,0"/>
-     <TextBlock Text="VERSION 0.3.3 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
+     <TextBlock Text="VERSION 0.4.0 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
     </StackPanel>
    </DockPanel>
   </Border>
