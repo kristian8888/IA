@@ -471,6 +471,7 @@ public partial class MainWindow : Window
         {
             OverviewContent.Visibility = Visibility.Visible;
             ModuleContent.Visibility = Visibility.Collapsed;
+            MainScrollViewer.ScrollToTop();
             ModulePageTitle.Text = "M365 Intelligence Center";
             return;
         }
@@ -490,6 +491,7 @@ public partial class MainWindow : Window
             ModulePageSubtitle.Text = "Consultando datos reales del tenant SCA mediante Microsoft Graph.";
             OverviewContent.Visibility = Visibility.Collapsed;
             ModuleContent.Visibility = Visibility.Visible;
+            MainScrollViewer.ScrollToTop();
 
             string title = module;
             string content;
@@ -573,6 +575,7 @@ public partial class MainWindow : Window
     {
         ModuleContent.Visibility = Visibility.Collapsed;
         OverviewContent.Visibility = Visibility.Visible;
+        MainScrollViewer.ScrollToTop();
     }
 
     private void RenderModulePage(string title, string content)
