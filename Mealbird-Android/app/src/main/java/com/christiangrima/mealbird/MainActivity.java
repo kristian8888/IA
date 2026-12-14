@@ -162,12 +162,17 @@ public class MainActivity extends Activity {
     private void renderMenu() {
         body.addView(heading("Menú semanal"));
         if(!hasProfile()) { body.addView(text("Configura primero tu perfil para adaptar las raciones.",15,INK,false)); Button b=button("Ir a mi perfil"); b.setOnClickListener(v->{tab="Perfil";render();}); body.addView(b); return; }
-        body.addView(text("Plan orientativo de 7 días. Desayuno, comida y cena. Las raciones se ajustan a tu objetivo calórico.",14,INK,false));
+        body.addView(text("Plan orientativo de 7 días. Desayuno, comida y cena. El menú muestra objetivos energéticos por comida y un factor orientativo de ración según tus calorías.",14,INK,false));
         for(int d=0;d<7;d++) {
             LinearLayout day=column(); day.addView(text(days[d],18,GREEN,true));
+            double daily=targetCalories();
+            double factor=daily/2000.0;
             day.addView(text("Desayuno · "+meals[d][0],14,INK,false));
+            day.addView(text("Objetivo orientativo: "+Math.round(daily*0.25)+" kcal · ración x"+String.format(java.util.Locale.getDefault(),"%.2f",factor),12,GREEN,true));
             day.addView(text("Comida · "+meals[d][1],14,INK,false));
+            day.addView(text("Objetivo orientativo: "+Math.round(daily*0.40)+" kcal · ración x"+String.format(java.util.Locale.getDefault(),"%.2f",factor),12,GREEN,true));
             day.addView(text("Cena · "+meals[d][2],14,INK,false));
+            day.addView(text("Objetivo orientativo: "+Math.round(daily*0.35)+" kcal · ración x"+String.format(java.util.Locale.getDefault(),"%.2f",factor),12,GREEN,true));
             card(body,day);
         }
         body.addView(text("Nota: menú de ejemplo. Comprueba alérgenos, etiquetado y cantidades de los productos que utilices.",12,Color.GRAY,false));
