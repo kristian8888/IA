@@ -236,9 +236,19 @@ public partial class MainWindow : Window
         SetStatus("CONECTADO · SCA", "#7ED6A5");
     }
 
+    private readonly Dictionary<string, string> _cachedModuleData = new(StringComparer.OrdinalIgnoreCase);
+
     private async void Navigate_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag is not string module) return;
+
+        if (module == "Asistente IA local")
+        {
+            var context = string.Join("\\n\\n", _cachedModuleData.Select(kv => "MÓDULO: " + kv.Key + "\\n" + kv.Value));
+            new LocalAssistantWindow(context).Show();
+            return;
+        }
+
         if (_auth is null)
         {
             ShowText("No hay sesión activa. Pulsa Conectar con Microsoft 365.");
@@ -249,54 +259,73 @@ public partial class MainWindow : Window
         {
             SetStatus("CONSULTANDO: " + module.ToUpperInvariant(), "#FFB454");
             LastCollectionValue.Text = "En curso…";
-            ShowText("BOTÓN ACTIVADO: " + module + "\n\nEjecutando consulta real contra Microsoft Graph…\nHora de inicio: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
+            string title = module;
+            string content;
+
             switch (module)
             {
                 case "Overview":
                     await LoadOverviewAsync();
+                    title = "Resumen ejecutivo";
+                    content = OutputBox.Text;
                     break;
                 case "Salud del tenant":
                     await LoadHealthDashboardAsync();
+                    title = "Salud de servicios Microsoft 365";
+                    content = OutputBox.Text;
                     break;
                 case "Identidad y seguridad":
-                    ShowJson("USUARIOS DE ENTRA ID (primeros 50)", await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50", UserScopes));
+                    title = "Identidad y seguridad · Microsoft Entra";
+                    content = await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50", UserScopes);
                     break;
                 case "Exchange Online":
-                    ShowText("EXCHANGE ONLINE\n\nEste módulo todavía no consulta buzones individuales. Requiere integrar Exchange Online PowerShell o endpoints de informes específicos. No se muestran datos simulados.");
+                    title = "Exchange Online";
+                    content = "Este módulo todavía no consulta buzones ni flujo de correo. La integración con Exchange Online debe añadirse mediante permisos y endpoints específicos. No se muestran datos simulados.";
                     break;
                 case "SharePoint y OneDrive":
-                    ShowJson("SITIOS SHAREPOINT (hasta 50)", await GraphGetAsync("sites?search=*&$top=50", SiteScopes));
+                    title = "SharePoint y OneDrive";
+                    content = await GraphGetAsync("sites?search=*&$top=50", SiteScopes);
                     break;
                 case "Microsoft Teams":
-                    ShowText("MICROSOFT TEAMS\n\nLa consulta de calidad de llamadas aún no está implementada. Requiere CallRecords.Read.All y un endpoint adicional. No se muestran datos simulados.");
+                    title = "Microsoft Teams";
+                    content = "La consulta de calidad de llamadas y uso de Teams todavía no está implementada. Requiere integrar CallRecords.Read.All y los endpoints de informes correspondientes. No se muestran datos simulados.";
                     break;
                 case "Licencias":
-                    ShowJson("LICENCIAS Y SKU DEL TENANT", await GraphGetAsync("subscribedSkus", OrgScopes));
+                    title = "Licencias del tenant";
+                    content = await GraphGetAsync("subscribedSkus", OrgScopes);
                     break;
                 case "Auditoría y cambios":
-                    ShowJson("AUDITORÍA DE DIRECTORIO (últimos 25)", await GraphGetAsync("auditLogs/directoryAudits?$top=25", AuditScopes));
+                    title = "Auditoría de directorio";
+                    content = await GraphGetAsync("auditLogs/directoryAudits?$top=25", AuditScopes);
                     break;
                 case "Automatizaciones":
-                    ShowText("AUTOMATIZACIONES\n\nLa ejecución programada y las acciones correctivas todavía no están implementadas. Esta versión no realiza cambios en el tenant.");
+                    title = "Automatizaciones";
+                    content = "Centro de automatización preparado para futuras tareas. Esta versión solo consulta información y no ejecuta cambios en el tenant.";
                     break;
                 case "Configuración":
-                    ShowText("CONFIGURACIÓN\n\nTenant: " + TenantId + "\nClient ID: " + _clientId +
-                        "\nPermisos delegados utilizados: User.Read, Organization.Read.All, User.Read.All, ServiceHealth.Read.All, Sites.Read.All, AuditLog.Read.All" +
-                        "\n\nConfiguración local: " + ConfigPath());
+                    title = "Configuración";
+                    content = "Tenant: " + TenantId + "\\nClient ID: " + _clientId +
+                        "\\nPermisos: User.Read, Organization.Read.All, User.Read.All, ServiceHealth.Read.All, Sites.Read.All, AuditLog.Read.All" +
+                        "\\nArchivo local: " + ConfigPath();
                     break;
                 default:
-                    ShowText("Módulo no reconocido: " + module);
+                    title = module;
+                    content = "Módulo no reconocido.";
                     break;
             }
+
+            _cachedModuleData[module] = content;
+            new ModuleWindow(title, content).Show();
             LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
-            if (_auth is not null) SetStatus("CONECTADO · SCA", "#7ED6A5");
+            SetStatus("CONECTADO · SCA", "#7ED6A5");
         }
         catch (Exception ex)
         {
             LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
             SetStatus("ERROR EN: " + module.ToUpperInvariant(), "#FF7777");
-            ShowText("ERROR EN " + module.ToUpperInvariant() + "\n\n" + ex.Message +
-                "\n\nComprueba el permiso delegado, el consentimiento administrativo y el rol requerido por Microsoft Graph.");
+            new ModuleWindow("Error · " + module, ex.Message +
+                "\\n\\nComprueba permisos delegados, consentimiento administrativo y rol requerido por Microsoft Graph.").Show();
+            LogDiagnostic("Error en módulo " + module + ": " + ex);
         }
     }
 
