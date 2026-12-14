@@ -15,3 +15,7 @@ Aplicación Android WebView que abre https://mealbird.app/es, conserva cookies/s
 - Android SDK: 35, Java 17
 
 Esta aplicación es una envoltura WebView no oficial. El contenido, autenticación y funcionalidades dependen del sitio oficial y de su compatibilidad con WebView. No está afiliada ni respaldada por Mealbird. El APK debug no está firmado para distribución en Google Play.
+
+
+## Perfil y privacidad
+La aplicación funciona sin registro y guarda el perfil nutricional y las marcas de la lista de compra localmente en el dispositivo. Introduce tus propios datos de edad, altura y peso en Perfil; no se precargan valores personales. Los cálculos de calorías y macronutrientes son orientativos.
