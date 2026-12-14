@@ -404,7 +404,7 @@ public partial class MainWindow : Window
         if (terms.Length == 0)
             return "Hazme una pregunta concreta sobre los datos del tenant que ya has consultado.";
 
-        var lines = context.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+        var lines = context.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(s => s.Trim()).Where(s => s.Length > 2).Distinct();
         var matches = lines.Select(line => new
             {
