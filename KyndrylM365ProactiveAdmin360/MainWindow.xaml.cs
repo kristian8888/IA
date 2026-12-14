@@ -5,6 +5,9 @@ using System.Windows.Media;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -244,8 +247,8 @@ public partial class MainWindow : Window
 
         if (module == "Asistente IA local")
         {
-            var context = string.Join("\\n\\n", _cachedModuleData.Select(kv => "MÓDULO: " + kv.Key + "\\n" + kv.Value));
-            new LocalAssistantWindow(context).Show();
+            AssistantPopup.Visibility = AssistantPopup.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            AssistantQuestionBox.Focus();
             return;
         }
 
@@ -327,6 +330,104 @@ public partial class MainWindow : Window
                 "\\n\\nComprueba permisos delegados, consentimiento administrativo y rol requerido por Microsoft Graph.").Show();
             LogDiagnostic("Error en módulo " + module + ": " + ex);
         }
+    }
+
+    private void AssistantFab_Click(object sender, RoutedEventArgs e)
+    {
+        AssistantPopup.Visibility = AssistantPopup.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        if (AssistantPopup.Visibility == Visibility.Visible) AssistantQuestionBox.Focus();
+    }
+
+    private void AssistantClose_Click(object sender, RoutedEventArgs e) => AssistantPopup.Visibility = Visibility.Collapsed;
+
+    private void AssistantSuggestion_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is string prompt)
+        {
+            AssistantQuestionBox.Text = prompt;
+            SendAssistantQuestion();
+        }
+    }
+
+    private void AssistantSend_Click(object sender, RoutedEventArgs e) => SendAssistantQuestion();
+
+    private void AssistantQuestion_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter && !System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            SendAssistantQuestion();
+        }
+    }
+
+    private void SendAssistantQuestion()
+    {
+        var question = AssistantQuestionBox.Text.Trim();
+        if (question.Length == 0) return;
+        AssistantQuestionBox.Clear();
+        AddAssistantBubble(question, true);
+        var context = string.Join(Environment.NewLine + Environment.NewLine,
+            _cachedModuleData.Select(kv => "MÓDULO: " + kv.Key + Environment.NewLine + kv.Value));
+        var answer = BuildLocalAssistantAnswer(question, context);
+        AddAssistantBubble(answer, false);
+        AssistantChatScroll.ScrollToEnd();
+    }
+
+    private void AddAssistantBubble(string message, bool user)
+    {
+        var border = new Border
+        {
+            Background = new SolidColorBrush(user ? Color.FromRgb(255, 106, 0) : Color.FromRgb(27, 43, 58)),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(12),
+            Margin = user ? new Thickness(45, 0, 0, 10) : new Thickness(0, 0, 28, 10),
+            HorizontalAlignment = user ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            MaxWidth = 365
+        };
+        border.Child = new TextBlock
+        {
+            Text = message,
+            Foreground = new SolidColorBrush(user ? Color.FromRgb(16, 24, 32) : Color.FromRgb(225, 234, 241)),
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap
+        };
+        AssistantChatMessages.Children.Add(border);
+    }
+
+    private static string BuildLocalAssistantAnswer(string question, string context)
+    {
+        if (string.IsNullOrWhiteSpace(context))
+            return "Todavía no tengo datos recopilados. Abre primero los módulos del panel (Salud, Identidad, SharePoint, Licencias o Auditoría) y vuelve a preguntarme. No consultaré Internet ni completaré la respuesta con datos externos.";
+
+        var terms = Regex.Split(NormalizeAssistantText(question), @"[^a-z0-9]+")
+            .Where(t => t.Length >= 3).Distinct().ToArray();
+        if (terms.Length == 0)
+            return "Hazme una pregunta concreta sobre los datos del tenant que ya has consultado.";
+
+        var lines = context.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim()).Where(s => s.Length > 2).Distinct();
+        var matches = lines.Select(line => new
+            {
+                Line = line,
+                Score = terms.Count(term => NormalizeAssistantText(line).Contains(term, StringComparison.Ordinal))
+            })
+            .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ThenBy(x => x.Line.Length).Take(12).ToArray();
+
+        if (matches.Length == 0)
+            return "No encuentro esa información entre los datos recopilados. Actualiza el módulo correspondiente y vuelve a consultarme. No voy a inventar una respuesta.";
+
+        return "He encontrado esta información en los módulos consultados:\n\n" +
+            string.Join("\n", matches.Select(m => "• " + (m.Line.Length > 420 ? m.Line[..420] + "…" : m.Line))) +
+            "\n\nEsta respuesta se basa únicamente en los datos locales de esta sesión.";
+    }
+
+    private static string NormalizeAssistantText(string value)
+    {
+        var decomposed = value.ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(decomposed.Length);
+        foreach (var ch in decomposed)
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark) builder.Append(ch);
+        return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e)
