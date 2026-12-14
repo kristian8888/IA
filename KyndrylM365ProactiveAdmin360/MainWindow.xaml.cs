@@ -1,4 +1,7 @@
 using System.IO;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows.Media;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -24,12 +27,16 @@ public partial class MainWindow : Window
     private AuthenticationResult? _auth;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(60) };
     private string _clientId = "10ca6e98-0a8e-4028-b5f2-29acb4674286";
+    private readonly ObservableCollection<object> _services = new();
+    private readonly ObservableCollection<object> _findings = new();
 
     public MainWindow()
     {
         InitializeComponent();
         AttachNavigationHandlers(this);
         ClientIdBox.Text = LoadClientId();
+        ServiceItems.ItemsSource = _services;
+        FindingsItems.ItemsSource = _findings;
         SetStatus("NO CONECTADO", "#7ED6A5");
         ShowText("Bienvenido. Conecta con Microsoft 365 para consultar datos reales del tenant SCA.");
     }
@@ -108,6 +115,7 @@ public partial class MainWindow : Window
             EnsureScaTenant(_auth);
             SetStatus("CONECTADO · SCA", "#7ED6A5");
             await LoadOverviewAsync();
+            await LoadHealthDashboardAsync();
         }
         catch (Exception ex)
         {
@@ -213,7 +221,7 @@ public partial class MainWindow : Window
                     await LoadOverviewAsync();
                     break;
                 case "Salud del tenant":
-                    ShowJson("SALUD DE SERVICIOS MICROSOFT 365", await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes));
+                    await LoadHealthDashboardAsync();
                     break;
                 case "Identidad y seguridad":
                     ShowJson("USUARIOS DE ENTRA ID (primeros 50)", await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50", UserScopes));
@@ -257,6 +265,83 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (_auth is null) { ShowText("Conecta primero con Microsoft 365."); return; }
+        RefreshButton.IsEnabled = false;
+        try { await LoadHealthDashboardAsync(); }
+        catch (Exception ex) { AddFinding("ALTA", "No se pudo completar la monitorización", ex.Message, "Revisa permisos Graph y consentimiento administrativo.", "Conexión", Brushes.Orange); }
+        finally { RefreshButton.IsEnabled = true; }
+    }
+
+    private async Task LoadHealthDashboardAsync()
+    {
+        SetStatus("ANALIZANDO SERVICIOS…", "#FFB454");
+        ServiceEmptyText.Visibility = Visibility.Collapsed;
+        FindingsEmptyText.Visibility = Visibility.Collapsed;
+        var json = await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes);
+        using var doc = JsonDocument.Parse(json);
+        var values = doc.RootElement.GetProperty("value");
+        _services.Clear();
+        _findings.Clear();
+        int issues = 0, critical = 0, high = 0, info = 0;
+        foreach (var item in values.EnumerateArray())
+        {
+            string name = item.TryGetProperty("service", out var n) ? n.GetString() ?? "Servicio" : "Servicio";
+            string status = item.TryGetProperty("status", out var s) ? s.GetString() ?? "unknown" : "unknown";
+            bool affected = !status.Equals("serviceOperational", StringComparison.OrdinalIgnoreCase)
+                && !status.Equals("serviceRestored", StringComparison.OrdinalIgnoreCase)
+                && !status.Equals("unknown", StringComparison.OrdinalIgnoreCase);
+            string label = status switch {
+                "serviceOperational" => "OPERATIVO",
+                "serviceDegradation" => "DEGRADADO",
+                "serviceInterruption" => "INTERRUMPIDO",
+                "serviceRestored" => "RESTAURADO",
+                "investigating" => "INVESTIGANDO",
+                "extendedRecovery" => "RECUPERACIÓN",
+                "serviceRestored" => "RESTAURADO",
+                _ => status.ToUpperInvariant()
+            };
+            var brush = affected ? Brushes.OrangeRed : Brushes.MediumSeaGreen;
+            _services.Add(new { Name = name, Detail = "Estado comunicado por Microsoft · " + status, Status = label, Score = affected ? 28d : 100d, BarBrush = brush, TextBrush = brush });
+            if (affected)
+            {
+                issues++;
+                bool severe = status.Equals("serviceInterruption", StringComparison.OrdinalIgnoreCase);
+                if (severe) critical++; else high++;
+                AddFinding(severe ? "CRÍTICA" : "ALTA", name + " · " + label,
+                    "Microsoft Graph informa de un estado no operativo: " + status + ".",
+                    "Abrir el Centro de administración de Microsoft 365, revisar el Service Health y seguir el incidente publicado por Microsoft.",
+                    name, severe ? Brushes.IndianRed : Brushes.Orange);
+            }
+        }
+        ServicesIssueValue.Text = issues.ToString();
+        AlertsValue.Text = issues.ToString();
+        TenantHealthValue.Text = issues == 0 ? "Saludable" : "Requiere atención";
+        TenantHealthValue.Foreground = issues == 0 ? Brushes.MediumSeaGreen : Brushes.Orange;
+        CriticalBar.Value = issues == 0 ? 0 : (double)critical / issues * 100;
+        HighBar.Value = issues == 0 ? 0 : (double)high / issues * 100;
+        InfoBar.Value = 0;
+        if (issues == 0)
+            AddFinding("OK", "No se detectan incidencias activas de servicio",
+                "Todos los servicios devueltos por Microsoft figuran operativos o restaurados.",
+                "Mantener la monitorización y volver a consultar ante avisos de usuarios.", "Salud M365", Brushes.MediumSeaGreen);
+        if (_services.Count == 0) ServiceEmptyText.Visibility = Visibility.Visible;
+        if (_findings.Count == 0) FindingsEmptyText.Visibility = Visibility.Visible;
+        LastCollectionValue.Text = DateTime.Now.ToString("dd/MM HH:mm:ss");
+        SetStatus("CONECTADO · SCA", "#7ED6A5");
+        OutputBox.Text = "SALUD DE SERVICIOS MICROSOFT 365\nServicios recibidos: " + values.GetArrayLength() +
+            "\nIncidencias activas: " + issues + "\n\n" + JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    private void AddFinding(string severity, string title, string description, string recommendation, string area, Brush brush)
+    {
+        _findings.Add(new { Severity = severity, Title = title, Description = description, Recommendation = "ACCIÓN RECOMENDADA: " + recommendation, Area = area, SeverityBrush = brush });
+    }
+
+    private void OpenM365_Click(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo("https://admin.microsoft.com") { UseShellExecute = true });
+    private void OpenEntra_Click(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo("https://entra.microsoft.com") { UseShellExecute = true });
+
     private void ShowJson(string title, string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -266,7 +351,9 @@ public partial class MainWindow : Window
                     root.TryGetProperty("value", out var value) &&
                     value.ValueKind == JsonValueKind.Array ? value.GetArrayLength() : 1;
         LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
-        ShowText(title + "\nElementos devueltos: " + count + "\nHora: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss") + "\n\n" + pretty);
+        OutputBox.Text = title + "\nElementos devueltos: " + count + "\nHora: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss") + "\n\n" + pretty;
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("value", out var rows) && rows.ValueKind == JsonValueKind.Array)
+            AlertsValue.Text = rows.GetArrayLength().ToString();
     }
 
     private void ShowText(string value) => OutputBox.Text = value;
