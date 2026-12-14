@@ -691,29 +691,35 @@ public partial class MainWindow : Window
         AssistantSendButton.IsEnabled = false;
         AssistantQuestionBox.IsEnabled = false;
         AddAssistantBubble(question, true);
-        var waiting = AddAssistantBubble("Analizando los datos locales del tenant…", false);
+        var waiting = AddAssistantBubble("Analizando la petición y preparando el resultado…", false);
         AssistantChatScroll.ScrollToEnd();
 
         try
         {
-            // Snapshot rápido en el hilo de UI; búsqueda y análisis fuera del hilo gráfico.
-            // Solo se copian resúmenes pequeños. Nunca se serializan ni recorren 10.000 usuarios
-            // o miles de sitios cada vez que el usuario formula una pregunta.
-            var snapshot = _cachedModuleData
-                .Where(kv => kv.Key.StartsWith("Resumen", StringComparison.OrdinalIgnoreCase) ||
-                             kv.Key == "Salud de servicios" ||
-                             kv.Key == "Resumen de licencias por usuario" || kv.Key == "Resumen de cuentas con posible desperdicio")
-                .ToDictionary(kv => kv.Key, kv => kv.Value);
-            var userIndex = _assistantUserIndex.ToArray();
-            var e5Users = _assistantE5Users.ToArray();
-            var lastTopic = _lastAssistantTopic;
-            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex, e5Users, _assistantDisabledLicensedUsers.ToArray(), lastTopic));
-            if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
+            if (normalizedQuestion.Contains("csv") || normalizedQuestion.Contains("excel") || normalizedQuestion.Contains("exporta") || normalizedQuestion.Contains("descarga"))
+            {
+                var exportResult = await Task.Run(() => ExportAssistantCsv(question));
+                if (waiting.Child is TextBlock exportText) exportText.Text = exportResult;
+            }
+            else
+            {
+                var snapshot = _cachedModuleData
+                    .Where(kv => kv.Key.StartsWith("Resumen", StringComparison.OrdinalIgnoreCase) ||
+                                 kv.Key == "Salud de servicios" || kv.Key == "Resumen de licencias por usuario" ||
+                                 kv.Key == "Resumen de cuentas con posible desperdicio")
+                    .ToDictionary(kv => kv.Key, kv => kv.Value);
+                var userIndex = _assistantUserIndex.ToArray();
+                var e5Users = _assistantE5Users.ToArray();
+                var disabledUsers = _assistantDisabledLicensedUsers.ToArray();
+                var lastTopic = _lastAssistantTopic;
+                var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex, e5Users, disabledUsers, lastTopic));
+                if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
+            }
         }
         catch (Exception ex)
         {
-            if (waiting.Child is TextBlock waitingText) waitingText.Text = "No he podido analizar los datos: " + ex.Message;
-            LogDiagnostic("Error en el asistente local: " + ex);
+            if (waiting.Child is TextBlock waitingText) waitingText.Text = "No he podido completar la petición: " + ex.Message;
+            LogDiagnostic("Error en el asistente: " + ex);
         }
         finally
         {
@@ -723,6 +729,121 @@ public partial class MainWindow : Window
             AssistantChatScroll.ScrollToEnd();
         }
     }
+
+    private string ExportAssistantCsv(string question)
+    {
+        var q = NormalizeAssistantText(question);
+        var rows = new List<string>();
+        string fileName = "Kyndryl-M365-Export-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        string[] headers;
+
+        if ((q.Contains("e5") || _lastAssistantTopic == "licencias") && _assistantE5Users.Count > 0 &&
+            (q.Contains("usuario") || q.Contains("estos") || q.Contains("nombre") || q.Contains("e5") || q.Contains("csv") || q.Contains("excel")))
+        {
+            headers = new[] { "Nombre", "UPN", "Licencia" };
+            foreach (var item in _assistantE5Users)
+            {
+                var open = item.LastIndexOf(" (", StringComparison.Ordinal);
+                var name = open > 0 ? item[..open] : item;
+                var upn = open > 0 && item.EndsWith(")", StringComparison.Ordinal) ? item[(open + 2)..^1] : "";
+                rows.Add(Csv(name) + "," + Csv(upn) + "," + Csv("E5"));
+            }
+            fileName = "Usuarios-con-licencia-E5-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        }
+        else if ((q.Contains("deshabilitad") || q.Contains("inactiv") || q.Contains("sin usar") || q.Contains("desperdicio")) &&
+                 _assistantDisabledLicensedUsers.Count > 0)
+        {
+            headers = new[] { "Cuenta", "Licencias asignadas" };
+            foreach (var item in _assistantDisabledLicensedUsers)
+            {
+                var parts = item.Split(" — ", 2, StringSplitOptions.None);
+                rows.Add(Csv(parts[0]) + "," + Csv(parts.Length > 1 ? parts[1] : ""));
+            }
+            fileName = "Cuentas-deshabilitadas-con-licencia-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        }
+        else if (q.Contains("sitio") || q.Contains("sharepoint") || q.Contains("onedrive") || _lastAssistantTopic == "sharepoint")
+        {
+            headers = new[] { "Nombre", "URL", "Fecha creación", "Última modificación", "Descripción" };
+            if (!_cachedModuleData.TryGetValue("Sitios SharePoint", out var json))
+                throw new InvalidOperationException("SharePoint no se ha podido consultar. Revisa el estado del módulo antes de exportar.");
+            using var doc = JsonDocument.Parse(json);
+            foreach (var site in doc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                string Read(string key) => site.TryGetProperty(key, out var v) ? v.ToString() : "";
+                rows.Add(string.Join(",", new[] { Csv(Read("displayName")), Csv(Read("webUrl")), Csv(Read("createdDateTime")), Csv(Read("lastModifiedDateTime")), Csv(Read("description")) }));
+            }
+            fileName = "Sitios-SharePoint-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        }
+        else if (q.Contains("auditoria") || q.Contains("cambio") || _lastAssistantTopic == "auditoria")
+        {
+            headers = new[] { "Fecha", "Actividad", "Actor", "Resultado", "Categoría" };
+            if (!_cachedModuleData.TryGetValue("Auditoría de directorio", out var json))
+                throw new InvalidOperationException("Auditoría no está disponible en esta recopilación.");
+            using var doc = JsonDocument.Parse(json);
+            foreach (var item in doc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                string Read(string key) => item.TryGetProperty(key, out var v) ? v.ToString() : "";
+                var actor = "";
+                if (item.TryGetProperty("initiatedBy", out var by) && by.TryGetProperty("user", out var user) && user.TryGetProperty("userPrincipalName", out var upn)) actor = upn.GetString() ?? "";
+                rows.Add(string.Join(",", new[] { Csv(Read("activityDateTime")), Csv(Read("activityDisplayName")), Csv(actor), Csv(Read("result")), Csv(Read("category")) }));
+            }
+            fileName = "Auditoria-directorio-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        }
+        else if (q.Contains("servicio") || q.Contains("degrad") || _lastAssistantTopic == "servicios")
+        {
+            headers = new[] { "Servicio", "Estado", "Id" };
+            if (!_cachedModuleData.TryGetValue("Salud de servicios", out var json))
+                throw new InvalidOperationException("Service Health no está disponible en esta recopilación.");
+            using var doc = JsonDocument.Parse(json);
+            foreach (var item in doc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                string Read(string key) => item.TryGetProperty(key, out var v) ? v.ToString() : "";
+                var status = Read("status");
+                if (!status.Equals("serviceOperational", StringComparison.OrdinalIgnoreCase) &&
+                    !status.Equals("serviceRestored", StringComparison.OrdinalIgnoreCase))
+                    rows.Add(string.Join(",", new[] { Csv(Read("service")), Csv(status), Csv(Read("id")) }));
+            }
+            fileName = "Servicios-no-operativos-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        }
+        else
+        {
+            headers = new[] { "Nombre", "UPN", "Estado", "Licencias asignadas" };
+            if (!_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var json))
+                throw new InvalidOperationException("El directorio de usuarios no está disponible.");
+            using var usersDoc = JsonDocument.Parse(json);
+            var skuNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (_cachedModuleData.TryGetValue("Catálogo de licencias", out var skuJson))
+            {
+                using var skuDoc = JsonDocument.Parse(skuJson);
+                foreach (var sku in skuDoc.RootElement.GetProperty("value").EnumerateArray())
+                    skuNames[sku.GetProperty("skuId").GetString() ?? ""] = sku.TryGetProperty("skuPartNumber", out var part) ? part.GetString() ?? "" : "";
+            }
+            foreach (var user in usersDoc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                string Read(string key) => user.TryGetProperty(key, out var v) ? v.ToString() : "";
+                var enabled = Read("accountEnabled") == "True" ? "Habilitada" : "Deshabilitada";
+                if (q.Contains("deshabilitad") && enabled != "Deshabilitada") continue;
+                if (q.Contains("habilitad") && !q.Contains("deshabilitad") && enabled != "Habilitada") continue;
+                var assigned = new List<string>();
+                if (user.TryGetProperty("assignedLicenses", out var licenses) && licenses.ValueKind == JsonValueKind.Array)
+                    foreach (var license in licenses.EnumerateArray())
+                    {
+                        var id = license.TryGetProperty("skuId", out var sku) ? sku.GetString() ?? "" : "";
+                        if (skuNames.TryGetValue(id, out var name)) assigned.Add(name);
+                    }
+                rows.Add(string.Join(",", new[] { Csv(Read("displayName")), Csv(Read("userPrincipalName")), Csv(enabled), Csv(string.Join("; ", assigned)) }));
+            }
+            fileName = "Usuarios-M365-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = fileName, Filter = "CSV UTF-8 (*.csv)|*.csv", DefaultExt = ".csv", AddExtension = true };
+        if (dialog.ShowDialog(this) != true) return "Exportación cancelada. No se ha creado ningún archivo.";
+        File.WriteAllText(dialog.FileName, "\uFEFF" + string.Join(Environment.NewLine, new[] { string.Join(",", headers) }.Concat(rows)), new UTF8Encoding(true));
+        LogDiagnostic("Exportación CSV creada: " + dialog.FileName + " (" + rows.Count + " filas)");
+        return "CSV creado correctamente.\\nRegistros exportados: " + rows.Count.ToString("N0") + "\\nArchivo: " + dialog.FileName;
+    }
+
+    private static string Csv(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
 
     private Border AddAssistantBubble(string message, bool user)
     {
