@@ -62,7 +62,7 @@ public sealed class LocalAssistantWindow : Window
         if (questionTerms.Length == 0)
             return "Formula una pregunta concreta sobre los datos recopilados, por ejemplo: «¿Qué servicios están degradados?» o «¿Qué licencias aparecen?».";
 
-        var lines = _context.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+        var lines = _context.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
             .Where(line => line.Length > 2)
             .Distinct()
