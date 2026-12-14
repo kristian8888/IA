@@ -12,12 +12,14 @@ namespace Kyndryl.M365.ProactiveAdmin360;
 public partial class MainWindow : Window
 {
     private const string TenantId = "cf64107d-d166-42fc-a7d6-9e68cd71674d";
-    private static readonly string[] GraphScopes =
-    {
-        "User.Read", "Organization.Read.All", "User.Read.All",
-        "ServiceHealth.Read.All", "Sites.Read.All", "Reports.Read.All",
-        "AuditLog.Read.All"
-    };
+    private const string GraphBase = "https://graph.microsoft.com/v1.0/";
+    private static readonly string[] SignInScopes = { "User.Read" };
+    private static readonly string[] OrgScopes = { "Organization.Read.All" };
+    private static readonly string[] UserScopes = { "User.Read.All" };
+    private static readonly string[] HealthScopes = { "ServiceHealth.Read.All" };
+    private static readonly string[] SiteScopes = { "Sites.Read.All" };
+    private static readonly string[] AuditScopes = { "AuditLog.Read.All" };
+
     private IPublicClientApplication? _pca;
     private AuthenticationResult? _auth;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(60) };
@@ -28,7 +30,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         ClientIdBox.Text = LoadClientId();
         SetStatus("NO CONECTADO", "#7ED6A5");
-        ShowText("Bienvenido. Configura el Client ID de la aplicación Entra ID de SCA y pulsa Conectar.\n\nLa aplicación está limitada al tenant SCA y utiliza permisos delegados de solo lectura.");
+        ShowText("Bienvenido. Conecta con Microsoft 365 para consultar datos reales del tenant SCA.");
     }
 
     private string LoadClientId()
@@ -39,11 +41,12 @@ public partial class MainWindow : Window
             if (File.Exists(path))
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                return doc.RootElement.TryGetProperty("clientId", out var v) ? v.GetString() ?? "" : "";
+                if (doc.RootElement.TryGetProperty("clientId", out var value))
+                    return value.GetString() ?? _clientId;
             }
         }
         catch { }
-        return "";
+        return _clientId;
     }
 
     private static string ConfigPath()
@@ -58,26 +61,26 @@ public partial class MainWindow : Window
         _clientId = ClientIdBox.Text.Trim();
         if (!Guid.TryParse(_clientId, out _))
         {
-            MessageBox.Show("Introduce un Application (client) ID válido de Entra ID.", "Configuración", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Introduce un Application (client) ID válido.", "Configuración", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         File.WriteAllText(ConfigPath(), JsonSerializer.Serialize(new { clientId = _clientId }));
-        ShowText("Configuración guardada localmente. Tenant fijado: " + TenantId + "\nClient ID: " + _clientId + "\nNo se guardan contraseñas ni tokens.");
+        ShowText("Configuración guardada.\nTenant fijado: " + TenantId + "\nClient ID: " + _clientId);
     }
 
     private async void Connect_Click(object sender, RoutedEventArgs e)
     {
+        ConnectButton.IsEnabled = false;
         try
         {
             _clientId = ClientIdBox.Text.Trim();
             if (!Guid.TryParse(_clientId, out _))
-            {
-                MessageBox.Show("Primero introduce un Application (client) ID válido en Configuración.", "Falta configuración", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+                throw new InvalidOperationException("El Client ID no tiene un formato GUID válido.");
+
             File.WriteAllText(ConfigPath(), JsonSerializer.Serialize(new { clientId = _clientId }));
-            ConnectButton.IsEnabled = false;
             SetStatus("AUTENTICANDO…", "#FFB454");
+            ShowText("Abriendo autenticación de Microsoft Entra ID…");
+
             _pca = PublicClientApplicationBuilder.Create(_clientId)
                 .WithAuthority("https://login.microsoftonline.com/" + TenantId)
                 .WithDefaultRedirectUri()
@@ -89,55 +92,92 @@ public partial class MainWindow : Window
                 .WithParentActivityOrWindow(new WindowInteropHelper(this).Handle)
                 .ExecuteAsync();
 
-            if (!string.Equals(_auth.TenantId, TenantId, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("La cuenta autenticada pertenece a otro tenant. Se ha bloqueado la sesión por seguridad.");
-
+            EnsureScaTenant(_auth);
             SetStatus("CONECTADO · SCA", "#7ED6A5");
             await LoadOverviewAsync();
         }
-        catch (MsalException ex)
-        {
-            SetStatus("ERROR DE AUTENTICACIÓN", "#FF7777");
-            ShowText("No se pudo iniciar sesión.\n" + ex.Message + "\n\nComprueba el registro de aplicación, el redirect URI http://localhost y el consentimiento de permisos delegados.");
-        }
         catch (Exception ex)
         {
-            SetStatus("ERROR", "#FF7777");
-            ShowText(ex.Message);
+            SetStatus("ERROR DE CONEXIÓN", "#FF7777");
+            ShowText("NO SE PUDO COMPLETAR LA CONEXIÓN\n\n" + ex.Message);
         }
         finally { ConnectButton.IsEnabled = true; }
     }
 
-    private async Task<string> GraphGetAsync(string path)
+    private static void EnsureScaTenant(AuthenticationResult token)
     {
-        if (_pca is null) throw new InvalidOperationException("Primero debes conectar con Microsoft 365.");
-        var result = await _pca.AcquireTokenSilent(GraphScopes, _auth!.Account).ExecuteAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/" + path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", result.AccessToken);
+        if (!string.Equals(token.TenantId, TenantId, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("La cuenta autenticada pertenece a otro tenant. Consulta bloqueada por seguridad.");
+    }
+
+    private async Task<string> GraphGetAsync(string path, string[] scopes)
+    {
+        if (_pca is null || _auth is null)
+            throw new InvalidOperationException("No existe una sesión autenticada. Pulsa primero Conectar con Microsoft 365.");
+
+        AuthenticationResult token;
+        try
+        {
+            token = await _pca.AcquireTokenSilent(scopes, _auth.Account).ExecuteAsync();
+        }
+        catch (MsalUiRequiredException)
+        {
+            token = await _pca.AcquireTokenInteractive(scopes)
+                .WithPrompt(Prompt.SelectAccount)
+                .WithUseEmbeddedWebView(false)
+                .WithParentActivityOrWindow(new WindowInteropHelper(this).Handle)
+                .ExecuteAsync();
+            EnsureScaTenant(token);
+            _auth = token;
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, GraphBase + path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
         using var response = await _http.SendAsync(request);
         var body = await response.Content.ReadAsStringAsync();
+
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"Microsoft Graph devolvió {(int)response.StatusCode} ({response.ReasonPhrase}).\n{body}");
+        {
+            string code = "no disponible";
+            string message = body;
+            string requestId = response.Headers.TryGetValues("request-id", out var ids) ? ids.FirstOrDefault() ?? "no disponible" : "no disponible";
+            try
+            {
+                using var errorDoc = JsonDocument.Parse(body);
+                if (errorDoc.RootElement.TryGetProperty("error", out var error))
+                {
+                    if (error.TryGetProperty("code", out var c)) code = c.GetString() ?? code;
+                    if (error.TryGetProperty("message", out var m)) message = m.GetString() ?? message;
+                }
+            }
+            catch { }
+            throw new HttpRequestException($"Microsoft Graph HTTP {(int)response.StatusCode} ({response.ReasonPhrase})\nCódigo: {code}\nMensaje: {message}\nRequest-id: {requestId}");
+        }
+
         return body;
     }
 
     private async Task LoadOverviewAsync()
     {
-        var meTask = GraphGetAsync("me?$select=displayName,userPrincipalName", SignInScopes);
-        var orgTask = GraphGetAsync("organization?$select=displayName,id,verifiedDomains", OrgScopes);
-        await Task.WhenAll(meTask, orgTask);
-        using var me = JsonDocument.Parse(await meTask);
-        using var org = JsonDocument.Parse(await orgTask);
+        SetStatus("VALIDANDO GRAPH…", "#FFB454");
+        var meJson = await GraphGetAsync("me?$select=displayName,userPrincipalName", SignInScopes);
+        var orgJson = await GraphGetAsync("organization?$select=displayName,id", OrgScopes);
+
+        using var me = JsonDocument.Parse(meJson);
+        using var org = JsonDocument.Parse(orgJson);
         var user = me.RootElement;
         var organization = org.RootElement.GetProperty("value")[0];
-        ShowText("CONEXIÓN CORRECTA\n\nTenant: " + organization.GetProperty("displayName").GetString() +
+
+        ShowText("CONEXIÓN Y MICROSOFT GRAPH VERIFICADOS\n\nTenant: " + organization.GetProperty("displayName").GetString() +
             "\nTenant ID: " + TenantId +
-            "\nAdministrador conectado: " + user.GetProperty("displayName").GetString() +
+            "\nAdministrador: " + user.GetProperty("displayName").GetString() +
             "\nCuenta: " + user.GetProperty("userPrincipalName").GetString() +
-            "\n\nSelecciona un módulo del menú para consultar datos reales de Microsoft Graph.");
+            "\n\nGraph responde correctamente. Selecciona un módulo para consultar sus datos.");
         TenantHealthValue.Text = "Conectado";
         LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+        SetStatus("CONECTADO · SCA", "#7ED6A5");
     }
 
     private async void Navigate_Click(object sender, RoutedEventArgs e)
@@ -145,16 +185,19 @@ public partial class MainWindow : Window
         if (sender is not Button button || button.Tag is not string module) return;
         if (_auth is null)
         {
-            ShowText("Este módulo necesita conexión. Configura el Client ID y pulsa Conectar con Microsoft 365.");
+            ShowText("No hay sesión activa. Pulsa Conectar con Microsoft 365.");
             return;
         }
 
         try
         {
-            SetStatus("CONSULTANDO GRAPH…", "#FFB454");\n            ShowText("Consultando " + module + " en Microsoft Graph…\\nLa consulta puede tardar unos segundos.");
+            SetStatus("CONSULTANDO GRAPH…", "#FFB454");
+            ShowText("Consultando " + module + "…\nEsperando respuesta de Microsoft Graph.");
             switch (module)
             {
-                case "Overview": await LoadOverviewAsync(); break;
+                case "Overview":
+                    await LoadOverviewAsync();
+                    break;
                 case "Salud del tenant":
                     ShowJson("SALUD DE SERVICIOS MICROSOFT 365", await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes));
                     break;
@@ -162,13 +205,13 @@ public partial class MainWindow : Window
                     ShowJson("USUARIOS DE ENTRA ID (primeros 50)", await GraphGetAsync("users?$select=id,displayName,userPrincipalName,accountEnabled&$top=50", UserScopes));
                     break;
                 case "Exchange Online":
-                    ShowText("EXCHANGE ONLINE\n\nSe requiere Reports.Read.All y el endpoint de informes de uso. La consulta de buzones individuales no se obtiene de este módulo Graph; se integrará con Exchange Online PowerShell en una fase posterior.\n\nLa conexión Microsoft Graph está activa.");
+                    ShowText("EXCHANGE ONLINE\n\nEste módulo todavía no consulta buzones individuales. Requiere integrar Exchange Online PowerShell o endpoints de informes específicos. No se muestran datos simulados.");
                     break;
                 case "SharePoint y OneDrive":
-                    ShowJson("SITIOS SHAREPOINT (búsqueda *)", await GraphGetAsync("sites?search=*&$top=50", SiteScopes));
+                    ShowJson("SITIOS SHAREPOINT (hasta 50)", await GraphGetAsync("sites?search=*&$top=50", SiteScopes));
                     break;
                 case "Microsoft Teams":
-                    ShowText("MICROSOFT TEAMS\n\nLa conexión Graph está activa. Los informes de actividad de Teams requieren Reports.Read.All y pueden tardar en generarse. La consulta de calidad de llamadas requiere además CallRecords.Read.All y su consentimiento administrativo.");
+                    ShowText("MICROSOFT TEAMS\n\nLa consulta de calidad de llamadas aún no está implementada. Requiere CallRecords.Read.All y un endpoint adicional. No se muestran datos simulados.");
                     break;
                 case "Licencias":
                     ShowJson("LICENCIAS Y SKU DEL TENANT", await GraphGetAsync("subscribedSkus", OrgScopes));
@@ -177,29 +220,37 @@ public partial class MainWindow : Window
                     ShowJson("AUDITORÍA DE DIRECTORIO (últimos 25)", await GraphGetAsync("auditLogs/directoryAudits?$top=25", AuditScopes));
                     break;
                 case "Automatizaciones":
-                    ShowText("CENTRO DE AUTOMATIZACIONES\n\nLa conexión está activa. Esta versión no ejecuta cambios ni tareas programadas. Las automatizaciones se habilitarán con políticas, registro y confirmación explícita.");
+                    ShowText("AUTOMATIZACIONES\n\nLa ejecución programada y las acciones correctivas todavía no están implementadas. Esta versión no realiza cambios en el tenant.");
                     break;
                 case "Configuración":
-                    ShowText("CONFIGURACIÓN\n\nTenant fijado: " + TenantId + "\nClient ID: " + _clientId + "\nPermisos delegados solicitados: " + string.Join(", ", SignInScopes.Concat(OrgScopes).Concat(UserScopes).Concat(HealthScopes).Concat(SiteScopes).Concat(ReportScopes).Concat(AuditScopes).Distinct()) + "\n\nEl Client ID se guarda en %APPDATA%\\Kyndryl\\M365ProactiveAdmin360\\settings.json. No se guardan contraseñas ni tokens.");
+                    ShowText("CONFIGURACIÓN\n\nTenant: " + TenantId + "\nClient ID: " + _clientId +
+                        "\nPermisos delegados utilizados: User.Read, Organization.Read.All, User.Read.All, ServiceHealth.Read.All, Sites.Read.All, AuditLog.Read.All" +
+                        "\n\nConfiguración local: " + ConfigPath());
+                    break;
+                default:
+                    ShowText("Módulo no reconocido: " + module);
                     break;
             }
-        }
-        catch (MsalUiRequiredException)
-        {
-            SetStatus("CONSENTIMIENTO NECESARIO", "#FFB454");
-            ShowText("Microsoft Entra ID requiere interacción o consentimiento adicional. Cierra sesión, vuelve a conectar y acepta el consentimiento solicitado. Si aparece AADSTS65001, un administrador debe conceder consentimiento a los permisos delegados de la aplicación.");
+            if (_auth is not null) SetStatus("CONECTADO · SCA", "#7ED6A5");
         }
         catch (Exception ex)
         {
-            ShowText("ERROR EN " + module.ToUpperInvariant() + "\n\n" + ex.Message);
+            SetStatus("ERROR EN CONSULTA", "#FF7777");
+            ShowText("ERROR EN " + module.ToUpperInvariant() + "\n\n" + ex.Message +
+                "\n\nComprueba el permiso delegado, el consentimiento administrativo y el rol requerido por Microsoft Graph.");
         }
     }
 
     private void ShowJson(string title, string json)
     {
         using var doc = JsonDocument.Parse(json);
-        var pretty = JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true });
-        ShowText(title + "\n\n" + pretty);
+        var root = doc.RootElement;
+        var pretty = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true });
+        var count = root.ValueKind == JsonValueKind.Object &&
+                    root.TryGetProperty("value", out var value) &&
+                    value.ValueKind == JsonValueKind.Array ? value.GetArrayLength() : 1;
+        LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+        ShowText(title + "\nElementos devueltos: " + count + "\nHora: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss") + "\n\n" + pretty);
     }
 
     private void ShowText(string value) => OutputBox.Text = value;
@@ -207,6 +258,7 @@ public partial class MainWindow : Window
     private void SetStatus(string text, string color)
     {
         ConnectionStatus.Text = "●  " + text;
-        ConnectionStatus.Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
+        ConnectionStatus.Foreground = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
     }
 }
