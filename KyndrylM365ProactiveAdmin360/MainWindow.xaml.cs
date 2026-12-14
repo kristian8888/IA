@@ -686,7 +686,8 @@ public partial class MainWindow : Window
         else if (normalizedQuestion.Contains("servicio") || normalizedQuestion.Contains("degrad")) _lastAssistantTopic = "servicios";
         else if (normalizedQuestion.Contains("sharepoint") || normalizedQuestion.Contains("sitio")) _lastAssistantTopic = "sharepoint";
         else if (normalizedQuestion.Contains("auditoria") || normalizedQuestion.Contains("cambio")) _lastAssistantTopic = "auditoria";
-        else if (normalizedQuestion.Contains("usuario") || normalizedQuestion.Contains("cuenta")) _lastAssistantTopic = "usuarios";
+        else if ((normalizedQuestion.Contains("usuario") || normalizedQuestion.Contains("cuenta")) &&
+                 !normalizedQuestion.Contains("estos") && !normalizedQuestion.Contains("nombres") && !normalizedQuestion.Contains("siguientes")) _lastAssistantTopic = "usuarios";
         AssistantQuestionBox.Clear();
         AssistantSendButton.IsEnabled = false;
         AssistantQuestionBox.IsEnabled = false;
