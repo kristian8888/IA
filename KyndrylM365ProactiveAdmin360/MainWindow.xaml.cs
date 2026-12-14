@@ -33,7 +33,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        AttachNavigationHandlers(this);
+        Loaded += MainWindow_Loaded;
         ClientIdBox.Text = LoadClientId();
         ServiceItems.ItemsSource = _services;
         FindingsItems.ItemsSource = _findings;
@@ -42,16 +42,14 @@ public partial class MainWindow : Window
     }
 
 
-    private void AttachNavigationHandlers(DependencyObject parent)
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        foreach (object child in LogicalTreeHelper.GetChildren(parent))
-        {
-            if (child is Button navButton && navButton.Tag is string)
-                navButton.Click += Navigate_Click;
-            else if (child is DependencyObject dependency)
-                AttachNavigationHandlers(dependency);
-        }
+        Loaded -= MainWindow_Loaded;
+        await Task.Delay(350);
+        if (!IsVisible) return;
+        Connect_Click(this, new RoutedEventArgs());
     }
+
 
     private string LoadClientId()
     {
