@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -20,7 +21,7 @@ public partial class MainWindow : Window
     private IPublicClientApplication? _pca;
     private AuthenticationResult? _auth;
     private readonly HttpClient _http = new();
-    private string _clientId = "";
+    private string _clientId = "10ca6e98-0a8e-4028-b5f2-29acb4674286";
 
     public MainWindow()
     {
