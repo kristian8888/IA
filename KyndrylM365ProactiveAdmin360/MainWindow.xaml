@@ -74,7 +74,7 @@
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,15">
-       <StackPanel><TextBlock Text="INTELIGENCIA DEL TENANT" Foreground="#FF8A35" FontSize="10" FontWeight="Bold"/><TextBlock Text="Lo que sabemos ahora mismo" Foreground="White" FontSize="19" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Indicadores derivados de las consultas reales realizadas a Microsoft Graph." Foreground="#91A5B8" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+       <StackPanel><TextBlock Text="TENANT INTELLIGENCE / LIVE SIGNALS" Foreground="#FF8A35" FontSize="10" FontWeight="Bold"/><TextBlock Text="Brief ejecutivo del tenant" Foreground="White" FontSize="19" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Una lectura operativa consolidada: identidad, licencias, colaboración y actividad." Foreground="#91A5B8" FontSize="10" Margin="0,4,0,0"/></StackPanel>
        <Border Background="#1B332F" BorderBrush="#2B5C4D" BorderThickness="1" CornerRadius="15" Padding="10,7" VerticalAlignment="Center"><TextBlock Text="DATOS DEL TENANT · NO SIMULADOS" Foreground="#79D6A4" FontSize="9" FontWeight="Bold"/></Border>
       </DockPanel>
       <Grid Grid.Row="1">
@@ -98,7 +98,7 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.45*"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
      <Border Grid.Column="0" Style="{StaticResource Card}" Padding="21">
       <StackPanel>
-       <DockPanel><StackPanel><TextBlock Text="Señales del entorno Microsoft 365" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Estado actual comunicado por Microsoft 365" Foreground="#8298AA" FontSize="10" Margin="0,4,0,0"/></StackPanel><Border Background="#25394B" CornerRadius="5" Padding="8,5"><TextBlock Text="SERVICE HEALTH" Foreground="#FF8A35" FontSize="9" FontWeight="Bold"/></Border></DockPanel>
+       <DockPanel><StackPanel><TextBlock Text="Radar de disponibilidad Microsoft 365" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Estado actual comunicado por Microsoft 365" Foreground="#8298AA" FontSize="10" Margin="0,4,0,0"/></StackPanel><Border Background="#25394B" CornerRadius="5" Padding="8,5"><TextBlock Text="SERVICE HEALTH" Foreground="#FF8A35" FontSize="9" FontWeight="Bold"/></Border></DockPanel>
        <Grid Margin="0,18,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions><TextBlock Text="SERVICIO" Foreground="#6F879B" FontSize="9" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="INDICADOR" Foreground="#6F879B" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Grid.Column="2" Text="ESTADO" Foreground="#6F879B" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right"/></Grid>
        <ItemsControl x:Name="ServiceItems">
         <ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="#263849" BorderThickness="0,1,0,0" Padding="0,13"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" Foreground="#EAF0F5" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding Detail}" Foreground="#8298AA" FontSize="9" Margin="0,3,0,0"/></StackPanel><ProgressBar Grid.Column="1" Value="{Binding Score, Mode=OneWay}" Maximum="100" Height="7" VerticalAlignment="Center" Margin="10,0" Foreground="{Binding BarBrush}"/><TextBlock Grid.Column="2" Text="{Binding Status}" Foreground="{Binding TextBrush}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate>
@@ -109,7 +109,7 @@
      <StackPanel Grid.Column="1">
       <Border Style="{StaticResource Card}" Padding="20">
        <StackPanel>
-       <TextBlock Text="Estado operativo" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
+       <TextBlock Text="Distribución de disponibilidad" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
        <TextBlock Text="Porcentaje de servicios por estado" Foreground="#8298AA" FontSize="10" Margin="0,4,0,18"/>
        <DockPanel Margin="0,0,0,8"><TextBlock Text="Operativos" Foreground="#B8C6D3" FontSize="11"/><TextBlock x:Name="OperationalPercent" Text="—" Foreground="#59C58A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/></DockPanel>
        <ProgressBar x:Name="OperationalBar" Maximum="100" Value="0" Foreground="#36B878" Margin="0,0,0,15"/>
@@ -122,7 +122,7 @@
       </Border>
       <Border Style="{StaticResource Card}" Padding="20" Margin="0">
        <StackPanel>
-       <TextBlock Text="Accesos de operación" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
+       <TextBlock Text="Herramientas de administración" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
        <Button Content="Abrir Microsoft 365 Admin  ↗" Click="OpenM365_Click" Background="#22384A" Foreground="White" BorderThickness="0" Padding="12,10" Margin="0,14,0,0" HorizontalContentAlignment="Left"/>
        <Button Content="Abrir Microsoft Entra  ↗" Click="OpenEntra_Click" Background="#22384A" Foreground="White" BorderThickness="0" Padding="12,10" Margin="0,8,0,0" HorizontalContentAlignment="Left"/>
         </StackPanel>
@@ -130,7 +130,7 @@
      </StackPanel>
     </Grid>
     <Border Style="{StaticResource Card}" Padding="21" Margin="0,0,0,14">
-     <StackPanel><DockPanel Margin="0,0,0,15"><StackPanel><TextBlock Text="Hallazgos y prioridades" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Señales verificables y acciones de investigación recomendadas" Foreground="#8298AA" FontSize="10" Margin="0,4,0,0"/></StackPanel><Border Background="#2B261F" CornerRadius="5" Padding="8,5"><TextBlock Text="PRIORIZACIÓN AUTOMÁTICA" Foreground="#FFB454" FontSize="9" FontWeight="Bold"/></Border></DockPanel>
+     <StackPanel><DockPanel Margin="0,0,0,15"><StackPanel><TextBlock Text="Cola de investigación priorizada" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Hallazgos respaldados por telemetría y siguiente paso recomendado" Foreground="#8298AA" FontSize="10" Margin="0,4,0,0"/></StackPanel><Border Background="#2B261F" CornerRadius="5" Padding="8,5"><TextBlock Text="PRIORIZACIÓN AUTOMÁTICA" Foreground="#FFB454" FontSize="9" FontWeight="Bold"/></Border></DockPanel>
       <ItemsControl x:Name="FindingsItems"><ItemsControl.ItemTemplate><DataTemplate><Border Background="#192938" BorderBrush="#2B3D4D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,9"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Border Background="{Binding SeverityBrush}" CornerRadius="4" Padding="8,6" VerticalAlignment="Top"><TextBlock Text="{Binding Severity}" Foreground="#101820" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/></Border><StackPanel Grid.Column="1" Margin="13,0,15,0"><TextBlock Text="{Binding Title}" Foreground="White" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding Description}" Foreground="#A8B8C6" FontSize="10" Margin="0,4,0,0"/><TextBlock Text="{Binding Recommendation}" Foreground="#FF9A4D" FontSize="10" Margin="0,7,0,0"/></StackPanel><TextBlock Grid.Column="2" Text="{Binding Area}" Foreground="#8298AA" FontSize="9" VerticalAlignment="Center"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
       <TextBlock x:Name="FindingsEmptyText" Text="No hay resultados todavía. Actualiza el tenant para iniciar el diagnóstico." Foreground="#8298AA" FontSize="11" Margin="0,8,0,0"/>
      </StackPanel>
@@ -141,7 +141,7 @@
      </Border>
     </Expander>
     <Expander Header="DETALLE TÉCNICO · RESPUESTA ORIGINAL DE MICROSOFT GRAPH" Foreground="#71879A" Margin="0,0,0,12"><TextBox x:Name="OutputBox" MinHeight="170" Padding="12" Background="#080E15" Foreground="#D7E1E9" BorderBrush="#263849" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True"/></Expander>
-    <TextBlock Text="KYNDRYL M365 PROACTIVE ADMIN 360  ·  Autor: Christian Yalmar Grima Rodriguez" Foreground="#657B8E" FontSize="9" Margin="0,5,0,0"/>
+    <TextBlock Text="KYNDRYL M365 INTELLIGENCE CENTER  ·  Autor: Christian Grima" Foreground="#657B8E" FontSize="9" Margin="0,5,0,0"/>
    </StackPanel>
   </ScrollViewer>
 
@@ -196,7 +196,7 @@
       <TextBox x:Name="AssistantQuestionBox" MinHeight="42" MaxHeight="90" Padding="11" AcceptsReturn="True" TextWrapping="Wrap"
                VerticalScrollBarVisibility="Auto" Background="#0A111B" Foreground="White" BorderBrush="#344B60"
                FontSize="12" VerticalContentAlignment="Center" KeyDown="AssistantQuestion_KeyDown"/>
-      <Button Grid.Column="1" Content="➤" Click="AssistantSend_Click" Background="#FF6A00" Foreground="#101820"
+      <Button x:Name="AssistantSendButton" Grid.Column="1" Content="➤" Click="AssistantSend_Click" Background="#FF6A00" Foreground="#101820"
               BorderThickness="0" Width="44" Margin="9,0,0,0" FontSize="18" FontWeight="Bold" Cursor="Hand"/>
      </Grid>
     </Border>
