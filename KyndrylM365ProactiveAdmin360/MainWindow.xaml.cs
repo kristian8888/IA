@@ -461,6 +461,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, string> _cachedModuleData = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _assistantUserIndex = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _assistantE5Users = new();
+    private readonly List<string> _assistantDisabledLicensedUsers = new();
     private string _lastAssistantTopic = string.Empty;
 
     private async void Navigate_Click(object sender, RoutedEventArgs e)
@@ -647,6 +648,15 @@ public partial class MainWindow : Window
 
     private void AssistantClose_Click(object sender, RoutedEventArgs e) => AssistantPopup.Visibility = Visibility.Collapsed;
 
+    private void AssistantClear_Click(object sender, RoutedEventArgs e)
+    {
+        AssistantChatMessages.Children.Clear();
+        _lastAssistantTopic = string.Empty;
+        AddAssistantBubble("Conversación nueva. Tengo cargados los datos de la última sincronización. Puedes preguntarme por usuarios, licencias, servicios, sitios o cambios.", false);
+        AssistantQuestionBox.Clear();
+        AssistantQuestionBox.Focus();
+    }
+
     private void AssistantSuggestion_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button b && b.Tag is string prompt)
@@ -697,7 +707,7 @@ public partial class MainWindow : Window
             var userIndex = _assistantUserIndex.ToArray();
             var e5Users = _assistantE5Users.ToArray();
             var lastTopic = _lastAssistantTopic;
-            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex, e5Users, lastTopic));
+            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex, e5Users, _assistantDisabledLicensedUsers.ToArray(), lastTopic));
             if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
         }
         catch (Exception ex)
@@ -736,7 +746,7 @@ public partial class MainWindow : Window
         return border;
     }
 
-    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data, KeyValuePair<string, string>[] userIndex, string[] e5Users, string lastTopic)
+    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data, KeyValuePair<string, string>[] userIndex, string[] e5Users, string[] disabledLicensedUsers, string lastTopic)
     {
         if (data.Count == 0)
             return "Todavía no tengo datos recopilados. Actualiza la inteligencia del tenant y vuelve a preguntarme.";
@@ -780,6 +790,11 @@ public partial class MainWindow : Window
             var licenseLines = licenseSummary.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (q.Contains("e5", StringComparison.Ordinal))
             {
+                if ((q.Contains("quien") || q.Contains("usuarios") || q.Contains("nombres") || q.Contains("lista")) && e5Users.Length > 0)
+                    return "USUARIOS CON LICENCIA E5 · " + e5Users.Length.ToString("N0") + " RESULTADOS\\n\\n" +
+                        string.Join("\\n", e5Users.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
+                        (e5Users.Length > 50 ? "\\n\\nMostrando 50 de " + e5Users.Length.ToString("N0") + ". Pídeme «siguientes» para continuar." : "") +
+                        "\\n\\nFuente: asignaciones de licencia de Microsoft Entra ID.";
                 var e5 = licenseLines.Where(line => NormalizeAssistantText(line).Contains("e5", StringComparison.Ordinal) &&
                     !NormalizeAssistantText(line).Contains("usuarios totales", StringComparison.Ordinal)).ToArray();
                 if (e5.Length > 0)
@@ -820,6 +835,17 @@ public partial class MainWindow : Window
                     "\n\nFuente: Microsoft 365 Service Communications API. Son estados publicados por Microsoft.";
         }
 
+        if ((q.Contains("deshabilitad") || q.Contains("cuentas inactivas") || q.Contains("licencias sin usar") || q.Contains("desperdicio")) &&
+            (q.Contains("nombre") || q.Contains("quien") || q.Contains("lista") || q.Contains("cuentas") || q.Contains("usuarios")))
+        {
+            if (disabledLicensedUsers.Length == 0)
+                return "No hay cuentas deshabilitadas con licencias asignadas en la muestra recuperada.";
+            return "CUENTAS DESHABILITADAS QUE CONSERVAN LICENCIAS\\n\\n" +
+                string.Join("\\n", disabledLicensedUsers.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
+                "\\n\\nTotal detectado: " + disabledLicensedUsers.Length.ToString("N0") +
+                ". Son candidatas a revisión, no una orden de retirada automática.";
+        }
+
         if (q.Contains("deshabilitad", StringComparison.Ordinal) || q.Contains("desperdicio", StringComparison.Ordinal) ||
             q.Contains("optimizar", StringComparison.Ordinal) || q.Contains("licencia sin usar", StringComparison.Ordinal) ||
             q.Contains("ahorrar", StringComparison.Ordinal) || q.Contains("coste", StringComparison.Ordinal))
@@ -844,6 +870,7 @@ public partial class MainWindow : Window
     {
         _assistantUserIndex.Clear();
         _assistantE5Users.Clear();
+        _assistantDisabledLicensedUsers.Clear();
         if (!_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var usersJson) ||
             !_cachedModuleData.TryGetValue("Catálogo de licencias", out var skusJson)) return;
 
@@ -869,6 +896,11 @@ public partial class MainWindow : Window
                         var id = license.TryGetProperty("skuId", out var skuId) ? skuId.GetString() ?? "" : "";
                         if (skuNames.TryGetValue(id, out var skuName)) assignedNames.Add(skuName);
                     }
+
+                bool hasAnyAssignedLicense = user.TryGetProperty("assignedLicenses", out var allAssigned) &&
+                    allAssigned.ValueKind == JsonValueKind.Array && allAssigned.GetArrayLength() > 0;
+                if (!enabled && hasAnyAssignedLicense)
+                    _assistantDisabledLicensedUsers.Add(display + " (" + upn + ") — " + string.Join(", ", assignedNames.Distinct()));
 
                 var answer = "Nombre: " + display +
                     "\\nUPN: " + upn +
