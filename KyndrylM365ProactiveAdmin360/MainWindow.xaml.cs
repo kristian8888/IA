@@ -561,7 +561,7 @@ public partial class MainWindow : Window
 
             _cachedModuleData[module] = content;
             RenderModulePage(title, content);
-            ModuleStatusValue.Text = "Datos disponibles";
+            ModuleStatusValue.Text = content.StartsWith("CONSULTA NO DISPONIBLE", StringComparison.OrdinalIgnoreCase) || content.Contains("aún no está implementada", StringComparison.OrdinalIgnoreCase) || content.Contains("aún no está implementado", StringComparison.OrdinalIgnoreCase) ? "Integración pendiente / no disponible" : (content.Contains("No hay eventos", StringComparison.OrdinalIgnoreCase) || content.Contains("No hay registros", StringComparison.OrdinalIgnoreCase) ? "Sin registros en la muestra" : "Datos consultados");
             ModuleUpdatedValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
             SetStatus("CONECTADO · SCA", "#7ED6A5");
@@ -698,7 +698,7 @@ public partial class MainWindow : Window
         {
             if (normalizedQuestion.Contains("csv") || normalizedQuestion.Contains("excel") || normalizedQuestion.Contains("exporta") || normalizedQuestion.Contains("descarga"))
             {
-                var exportResult = await Task.Run(() => ExportAssistantCsv(question));
+                var exportResult = ExportAssistantCsv(question);
                 if (waiting.Child is TextBlock exportText) exportText.Text = exportResult;
             }
             else
@@ -1152,7 +1152,25 @@ public partial class MainWindow : Window
 
     private void AddFinding(string severity, string title, string description, string recommendation, string area, Brush brush)
     {
-        _findings.Add(new { Severity = severity, Title = title, Description = description, Recommendation = "ACCIÓN RECOMENDADA: " + recommendation, Area = area, SeverityBrush = brush });
+        _findings.Add(new { Severity = severity, Title = title, Description = description, Recommendation = recommendation, Area = area, SeverityBrush = brush });
+    }
+
+    private void FindingInvestigate_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string area) return;
+        var target = area switch
+        {
+            "Salud" or "Service Health" => "Salud del tenant",
+            "Identidad" or "Entra" => "Identidad y seguridad",
+            "Licencias" => "Licencias",
+            "SharePoint" => "SharePoint y OneDrive",
+            "Auditoría" => "Auditoría y cambios",
+            "Exchange" => "Exchange Online",
+            "Teams" => "Microsoft Teams",
+            _ => "Identidad y seguridad"
+        };
+        var nav = new Button { Tag = target };
+        Navigate_Click(nav, new RoutedEventArgs());
     }
 
     private void OpenM365_Click(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo("https://admin.microsoft.com") { UseShellExecute = true });
