@@ -1,0 +1,1 @@
+ChrisHome Desktop para Windows. Instalador generado mediante GitHub Actions. La interfaz actual funciona en modo demostración; aún no controla dispositivos físicos. La integración Smart Life/Tuya y Cecotec requiere configurar APIs/servicios compatibles en una fase posterior. Autor: Christian Grima.
