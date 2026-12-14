@@ -348,6 +348,11 @@ public partial class MainWindow : Window
 
             var counts = skuNames.Keys.ToDictionary(k => k, _ => 0, StringComparer.OrdinalIgnoreCase);
             int totalUsers = 0, enabledUsers = 0;
+            var e5SkuIds = skusDoc.RootElement.GetProperty("value").EnumerateArray()
+                .Where(s => s.TryGetProperty("skuPartNumber", out var part) && (part.GetString() ?? "").Contains("E5", StringComparison.OrdinalIgnoreCase))
+                .Select(s => s.TryGetProperty("skuId", out var id) ? id.GetString() ?? "" : "")
+                .Where(id => id.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             foreach (var user in usersDoc.RootElement.GetProperty("value").EnumerateArray())
             {
                 totalUsers++;
@@ -455,6 +460,8 @@ public partial class MainWindow : Window
 
     private readonly Dictionary<string, string> _cachedModuleData = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _assistantUserIndex = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> _assistantE5Users = new();
+    private string _lastAssistantTopic = string.Empty;
 
     private async void Navigate_Click(object sender, RoutedEventArgs e)
     {
@@ -664,6 +671,12 @@ public partial class MainWindow : Window
     {
         var question = AssistantQuestionBox.Text.Trim();
         if (question.Length == 0) return;
+        var normalizedQuestion = NormalizeAssistantText(question);
+        if (normalizedQuestion.Contains("e5") || normalizedQuestion.Contains("licencia")) _lastAssistantTopic = "licencias";
+        else if (normalizedQuestion.Contains("servicio") || normalizedQuestion.Contains("degrad")) _lastAssistantTopic = "servicios";
+        else if (normalizedQuestion.Contains("sharepoint") || normalizedQuestion.Contains("sitio")) _lastAssistantTopic = "sharepoint";
+        else if (normalizedQuestion.Contains("auditoria") || normalizedQuestion.Contains("cambio")) _lastAssistantTopic = "auditoria";
+        else if (normalizedQuestion.Contains("usuario") || normalizedQuestion.Contains("cuenta")) _lastAssistantTopic = "usuarios";
         AssistantQuestionBox.Clear();
         AssistantSendButton.IsEnabled = false;
         AssistantQuestionBox.IsEnabled = false;
@@ -682,7 +695,9 @@ public partial class MainWindow : Window
                              kv.Key == "Resumen de licencias por usuario" || kv.Key == "Resumen de cuentas con posible desperdicio")
                 .ToDictionary(kv => kv.Key, kv => kv.Value);
             var userIndex = _assistantUserIndex.ToArray();
-            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex));
+            var e5Users = _assistantE5Users.ToArray();
+            var lastTopic = _lastAssistantTopic;
+            var answer = await Task.Run(() => BuildLocalAssistantAnswer(question, snapshot, userIndex, e5Users, lastTopic));
             if (waiting.Child is TextBlock waitingText) waitingText.Text = answer;
         }
         catch (Exception ex)
@@ -721,13 +736,27 @@ public partial class MainWindow : Window
         return border;
     }
 
-    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data, KeyValuePair<string, string>[] userIndex)
+    private static string BuildLocalAssistantAnswer(string question, IReadOnlyDictionary<string, string> data, KeyValuePair<string, string>[] userIndex, string[] e5Users, string lastTopic)
     {
         if (data.Count == 0)
             return "Todavía no tengo datos recopilados. Actualiza la inteligencia del tenant y vuelve a preguntarme.";
 
         var q = NormalizeAssistantText(question);
         var licenseSummary = data.TryGetValue("Resumen de licencias por usuario", out var ls) ? ls : "";
+
+        bool asksForNames = q.Contains("dime nombres") || q.Contains("dame nombres") ||
+            q.Contains("que nombres") || q.Contains("quienes son") || q.Contains("lista de usuarios") ||
+            q.Contains("muestrame los usuarios");
+        if (asksForNames && lastTopic == "licencias" && e5Users.Length > 0)
+            return "USUARIOS CON LICENCIA E5 · ÚLTIMA SINCRONIZACIÓN\\n\\n" +
+                string.Join("\\n", e5Users.Take(50).Select((name, index) => (index + 1).ToString() + ". " + name)) +
+                (e5Users.Length > 50 ? "\\n\\nMostrando 50 de " + e5Users.Length.ToString("N0") + " usuarios. Pídeme otra página para continuar." : "\\n\\nTotal: " + e5Users.Length.ToString("N0") + " usuarios.") +
+                "\\n\\nFuente: asignaciones de licencia de Microsoft Entra ID.";
+        if (asksForNames && lastTopic == "usuarios" && userIndex.Length > 0)
+            return "USUARIOS RECOPILADOS · MUESTRA DEL DIRECTORIO\\n\\n" +
+                string.Join("\\n", userIndex.Where(x => x.Key.Contains("@")).Take(30).Select(x => "• " + x.Key)) +
+                "\\n\\nLa búsqueda puede concretarse por nombre, UPN o correo.";
+
 
         bool asksAboutSpecificUser = q.Contains("el usuario", StringComparison.Ordinal) ||
             q.Contains("este usuario", StringComparison.Ordinal) || q.Contains("la cuenta", StringComparison.Ordinal) ||
@@ -814,6 +843,7 @@ public partial class MainWindow : Window
     private void BuildAssistantUserIndex()
     {
         _assistantUserIndex.Clear();
+        _assistantE5Users.Clear();
         if (!_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var usersJson) ||
             !_cachedModuleData.TryGetValue("Catálogo de licencias", out var skusJson)) return;
 
@@ -840,8 +870,15 @@ public partial class MainWindow : Window
                         if (skuNames.TryGetValue(id, out var skuName)) assignedNames.Add(skuName);
                     }
 
-                var answer = "Estado de la cuenta: " + (enabled ? "habilitada" : "deshabilitada") +
-                    ".\nLicencias asignadas: " + (assignedNames.Count == 0 ? "ninguna detectada" : string.Join(", ", assignedNames.Distinct()));
+                var answer = "Nombre: " + display +
+                    "\\nUPN: " + upn +
+                    "\\nEstado: " + (enabled ? "habilitada" : "deshabilitada") +
+                    "\\nLicencias: " + (assignedNames.Count == 0 ? "ninguna detectada" : string.Join(", ", assignedNames.Distinct()));
+                if (assignedNames.Any(name => name.Contains("E5", StringComparison.OrdinalIgnoreCase)) ||
+                    (user.TryGetProperty("assignedLicenses", out var e5Assigned) && e5Assigned.ValueKind == JsonValueKind.Array &&
+                     e5Assigned.EnumerateArray().Any(lic => lic.TryGetProperty("skuId", out var skuId) && e5SkuIds.Contains(skuId.GetString() ?? ""))))
+                    _assistantE5Users.Add(display + " (" + upn + ")");
+
                 foreach (var key in new[] { upn, mail, display }.Where(v => !string.IsNullOrWhiteSpace(v)))
                     _assistantUserIndex[NormalizeAssistantText(key)] = answer;
             }
