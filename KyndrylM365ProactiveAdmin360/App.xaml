@@ -1,0 +1,19 @@
+<Application x:Class="Kyndryl.M365.ProactiveAdmin360.App"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ StartupUri="MainWindow.xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="OrangeBrush" Color="#FF8200"/>
+  <SolidColorBrush x:Key="PanelBrush" Color="#1B2732"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#AAB6C2"/>
+  <Style x:Key="NavButton" TargetType="Button">
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Foreground" Value="#D7DEE5"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Padding" Value="10,11"/>
+   <Setter Property="Margin" Value="0,2"/>
+   <Setter Property="FontSize" Value="13"/>
+  </Style>
+ </Application.Resources>
+</Application>
