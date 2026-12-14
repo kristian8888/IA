@@ -103,6 +103,7 @@
        </StackPanel>
       </Border>
       <Border Style="{StaticResource Card}" Padding="20" Margin="0">
+       <StackPanel>
        <TextBlock Text="Accesos de operación" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
        <Button Content="Abrir Microsoft 365 Admin  ↗" Click="OpenM365_Click" Background="#22384A" Foreground="White" BorderThickness="0" Padding="12,10" Margin="0,14,0,0" HorizontalContentAlignment="Left"/>
        <Button Content="Abrir Microsoft Entra  ↗" Click="OpenEntra_Click" Background="#22384A" Foreground="White" BorderThickness="0" Padding="12,10" Margin="0,8,0,0" HorizontalContentAlignment="Left"/>
