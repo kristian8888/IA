@@ -28,9 +28,22 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AttachNavigationHandlers(this);
         ClientIdBox.Text = LoadClientId();
         SetStatus("NO CONECTADO", "#7ED6A5");
         ShowText("Bienvenido. Conecta con Microsoft 365 para consultar datos reales del tenant SCA.");
+    }
+
+
+    private void AttachNavigationHandlers(DependencyObject parent)
+    {
+        foreach (object child in LogicalTreeHelper.GetChildren(parent))
+        {
+            if (child is Button navButton && navButton.Tag is string)
+                navButton.Click += Navigate_Click;
+            else if (child is DependencyObject dependency)
+                AttachNavigationHandlers(dependency);
+        }
     }
 
     private string LoadClientId()
@@ -191,8 +204,9 @@ public partial class MainWindow : Window
 
         try
         {
-            SetStatus("CONSULTANDO GRAPH…", "#FFB454");
-            ShowText("Consultando " + module + "…\nEsperando respuesta de Microsoft Graph.");
+            SetStatus("CONSULTANDO: " + module.ToUpperInvariant(), "#FFB454");
+            LastCollectionValue.Text = "En curso…";
+            ShowText("BOTÓN ACTIVADO: " + module + "\n\nEjecutando consulta real contra Microsoft Graph…\nHora de inicio: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
             switch (module)
             {
                 case "Overview":
@@ -231,11 +245,13 @@ public partial class MainWindow : Window
                     ShowText("Módulo no reconocido: " + module);
                     break;
             }
+            LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
             if (_auth is not null) SetStatus("CONECTADO · SCA", "#7ED6A5");
         }
         catch (Exception ex)
         {
-            SetStatus("ERROR EN CONSULTA", "#FF7777");
+            LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+            SetStatus("ERROR EN: " + module.ToUpperInvariant(), "#FF7777");
             ShowText("ERROR EN " + module.ToUpperInvariant() + "\n\n" + ex.Message +
                 "\n\nComprueba el permiso delegado, el consentimiento administrativo y el rol requerido por Microsoft Graph.");
         }
