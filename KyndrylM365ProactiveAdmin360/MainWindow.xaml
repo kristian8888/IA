@@ -50,7 +50,7 @@
      <Border Height="1" Background="#263849" Margin="0,0,0,13"/>
      <TextBlock Text="DESARROLLADO POR" Foreground="#71879A" FontSize="9"/>
      <TextBlock Text="Christian Grima" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="0,5,0,0"/>
-     <TextBlock Text="VERSION 0.4.0 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
+     <TextBlock Text="VERSION 0.5.0 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
     </StackPanel>
    </DockPanel>
   </Border>
@@ -128,5 +128,63 @@
     <TextBlock Text="KYNDRYL M365 PROACTIVE ADMIN 360  ·  Autor: Christian Yalmar Grima Rodriguez" Foreground="#657B8E" FontSize="9" Margin="0,5,0,0"/>
    </StackPanel>
   </ScrollViewer>
+
+  <Button x:Name="AssistantFab" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+          Margin="0,0,30,28" Padding="20,14" Click="AssistantFab_Click"
+          Background="#FF6A00" Foreground="#101820" BorderThickness="0" FontSize="13" FontWeight="Bold"
+          Cursor="Hand" Panel.ZIndex="20" Content="✦  ASISTENTE M365">
+   <Button.Effect><DropShadowEffect Color="#FF6A00" BlurRadius="24" ShadowDepth="0" Opacity="0.45"/></Button.Effect>
+  </Button>
+
+  <Border x:Name="AssistantPopup" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+          Width="440" Height="610" Margin="0,0,28,92" Background="#101B28"
+          BorderBrush="#FF6A00" BorderThickness="1.5" CornerRadius="18"
+          Visibility="Collapsed" Panel.ZIndex="30">
+   <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="30" ShadowDepth="8" Opacity="0.65"/></Border.Effect>
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Grid.Row="0" CornerRadius="16,16,0,0" Padding="17"
+            Background="{StaticResource Panel2}">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel>
+       <StackPanel Orientation="Horizontal">
+        <Border Width="30" Height="30" CornerRadius="9" Background="#FF6A00" Margin="0,0,10,0">
+         <TextBlock Text="✦" Foreground="#101820" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <StackPanel>
+         <TextBlock Text="Asistente M365" Foreground="White" FontSize="16" FontWeight="Bold"/>
+         <TextBlock Text="INTELIGENCIA LOCAL · TENANT SCA" Foreground="#FF9A4D" FontSize="9" FontWeight="Bold" Margin="0,3,0,0"/>
+        </StackPanel>
+       </StackPanel>
+       <TextBlock Text="Respuestas basadas exclusivamente en los datos recopilados por el panel. Sin Internet ni instalaciones." Foreground="#A8B8C6" FontSize="10" Margin="0,12,8,0"/>
+      </StackPanel>
+      <Button Grid.Column="1" Content="✕" Click="AssistantClose_Click" Background="#263849" Foreground="White" BorderThickness="0" Width="32" Height="32" FontSize="13" Cursor="Hand"/>
+     </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1" x:Name="AssistantChatScroll" VerticalScrollBarVisibility="Auto" Padding="15">
+     <StackPanel x:Name="AssistantChatMessages">
+      <Border Background="#1B2B3A" CornerRadius="12" Padding="13" Margin="0,0,28,10">
+       <TextBlock Text="Hola. Soy tu asistente del centro de operaciones. Pregúntame por servicios degradados, usuarios, sitios SharePoint, licencias o auditoría. Primero consulta los módulos para que pueda utilizar sus datos." Foreground="#E1EAF1" FontSize="12" TextWrapping="Wrap"/>
+      </Border>
+     </StackPanel>
+    </ScrollViewer>
+    <WrapPanel Grid.Row="2" Margin="14,0,14,9">
+     <Button Content="Servicios degradados" Click="AssistantSuggestion_Click" Tag="¿Qué servicios están degradados?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+     <Button Content="Licencias" Click="AssistantSuggestion_Click" Tag="Resume las licencias disponibles" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+     <Button Content="Usuarios" Click="AssistantSuggestion_Click" Tag="¿Qué usuarios se han recopilado?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+    </WrapPanel>
+    <Border Grid.Row="3" Background="#172737" CornerRadius="0,0,16,16" Padding="12">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBox x:Name="AssistantQuestionBox" MinHeight="42" MaxHeight="90" Padding="11" AcceptsReturn="True" TextWrapping="Wrap"
+               VerticalScrollBarVisibility="Auto" Background="#0A111B" Foreground="White" BorderBrush="#344B60"
+               FontSize="12" VerticalContentAlignment="Center" KeyDown="AssistantQuestion_KeyDown"/>
+      <Button Grid.Column="1" Content="➤" Click="AssistantSend_Click" Background="#FF6A00" Foreground="#101820"
+              BorderThickness="0" Width="44" Margin="9,0,0,0" FontSize="18" FontWeight="Bold" Cursor="Hand"/>
+     </Grid>
+    </Border>
+   </Grid>
+  </Border>
  </Grid>
 </Window>
