@@ -224,12 +224,12 @@
      </StackPanel>
     </ScrollViewer>
     <StackPanel Grid.Row="2" Margin="14,0,14,9">
-     <TextBlock Text="PRUEBA A PREGUNTAR" Foreground="#8298AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
+     <TextBlock Text="INVESTIGA · PRIORIZA · ACTÚA" Foreground="#8298AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
      <WrapPanel>
-      <Button Content="¿Quiénes tienen E5?" Click="AssistantSuggestion_Click" Tag="¿Qué usuarios tienen licencia E5?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
-      <Button Content="Cuentas con licencias" Click="AssistantSuggestion_Click" Tag="Dime las cuentas deshabilitadas que conservan licencias" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
-      <Button Content="Servicios afectados" Click="AssistantSuggestion_Click" Tag="¿Qué servicios están degradados y qué impacto tienen?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
-      <Button Content="Cambios recientes" Click="AssistantSuggestion_Click" Tag="¿Qué cambios recientes se han registrado?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Plan proactivo" Click="AssistantSuggestion_Click" Tag="¿Qué cosas arreglarías primero en el tenant y por qué?" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Licencias recuperables" Click="AssistantSuggestion_Click" Tag="Detecta cuentas deshabilitadas con licencias y dime cómo optimizarlas" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Riesgo e impacto" Click="AssistantSuggestion_Click" Tag="Prioriza los servicios afectados y dime qué debo revisar" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
+      <Button Content="Auditoría proactiva" Click="AssistantSuggestion_Click" Tag="Analiza los cambios recientes y dime cuáles requieren revisión" Background="#20364A" Foreground="#D7E5F0" BorderThickness="0" Padding="9,6" Margin="0,0,6,5" FontSize="10"/>
      </WrapPanel>
     </StackPanel>
     <Border Grid.Row="3" Background="#172737" CornerRadius="0,0,16,16" Padding="12">
