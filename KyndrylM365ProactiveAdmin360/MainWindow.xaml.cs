@@ -299,7 +299,6 @@ public partial class MainWindow : Window
                 "serviceRestored" => "RESTAURADO",
                 "investigating" => "INVESTIGANDO",
                 "extendedRecovery" => "RECUPERACIÓN",
-                "serviceRestored" => "RESTAURADO",
                 _ => status.ToUpperInvariant()
             };
             var brush = affected ? Brushes.OrangeRed : Brushes.MediumSeaGreen;
