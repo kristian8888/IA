@@ -128,9 +128,9 @@ public class MainActivity extends Activity {
     private void renderProfile() {
         body.addView(heading("Tu perfil nutricional"));
         body.addView(text("Estos datos se guardan únicamente en este dispositivo. No se crea ninguna cuenta.",14,INK,false));
-        ageInput=field("Edad (años)","age","36",InputType.TYPE_CLASS_NUMBER);
-        heightInput=field("Altura (cm)","height","175",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        weightInput=field("Peso actual (kg)","weight","75",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        ageInput=field("Edad (años)","age","",InputType.TYPE_CLASS_NUMBER);
+        heightInput=field("Altura (cm)","height","",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        weightInput=field("Peso actual (kg)","weight","",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         addField("Edad",ageInput); addField("Altura (cm)",heightInput); addField("Peso actual (kg)",weightInput);
         body.addView(text("Sexo usado para la fórmula metabólica",14,INK,true));
         sexSpinner=spinner(new String[]{"Hombre","Mujer"}, "sex",0); body.addView(sexSpinner);
