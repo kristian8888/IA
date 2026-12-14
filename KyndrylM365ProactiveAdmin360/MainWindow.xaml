@@ -50,7 +50,7 @@
      <Border Height="1" Background="#263849" Margin="0,0,0,13"/>
      <TextBlock Text="DESARROLLADO POR" Foreground="#71879A" FontSize="9"/>
      <TextBlock Text="Christian Grima" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="0,5,0,0"/>
-     <TextBlock Text="VERSION 0.8.0 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
+     <TextBlock Text="VERSION 0.9.0 · WINDOWS" Foreground="#71879A" FontSize="9" Margin="0,7,0,0"/>
     </StackPanel>
    </DockPanel>
   </Border>
