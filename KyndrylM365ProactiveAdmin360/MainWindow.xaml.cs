@@ -465,64 +465,81 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_auth is null)
+        if (module == "Overview")
         {
-            ShowText("No hay sesión activa. Pulsa Conectar con Microsoft 365.");
+            OverviewContent.Visibility = Visibility.Visible;
+            ModuleContent.Visibility = Visibility.Collapsed;
+            ModulePageTitle.Text = "M365 Intelligence Center";
             return;
         }
 
+        if (_auth is null)
+        {
+            ShowText("No hay sesión activa. Conecta primero con Microsoft 365.");
+            return;
+        }
+
+        RefreshButton.IsEnabled = false;
         try
         {
             SetStatus("CONSULTANDO: " + module.ToUpperInvariant(), "#FFB454");
-            LastCollectionValue.Text = "En curso…";
+            ModuleStatusValue.Text = "Consultando…";
+            ModulePageTitle.Text = module;
+            ModulePageSubtitle.Text = "Consultando datos reales del tenant SCA mediante Microsoft Graph.";
+            OverviewContent.Visibility = Visibility.Collapsed;
+            ModuleContent.Visibility = Visibility.Visible;
+
             string title = module;
             string content;
-
             switch (module)
             {
-                case "Overview":
-                    await LoadOverviewAsync();
-                    title = "Resumen ejecutivo";
-                    content = OutputBox.Text;
-                    break;
                 case "Salud del tenant":
-                    await LoadHealthDashboardAsync();
-                    title = "Salud de servicios Microsoft 365";
-                    content = OutputBox.Text;
+                    title = "Radar de disponibilidad";
+                    content = _cachedModuleData.TryGetValue("Salud de servicios", out var healthData)
+                        ? healthData : await GraphGetAsync("admin/serviceAnnouncement/healthOverviews", HealthScopes);
+                    _cachedModuleData["Salud de servicios"] = content;
+                    await LoadHealthDashboardAsync(content);
                     break;
                 case "Identidad y seguridad":
-                    title = "Identidad y seguridad · Microsoft Entra";
-                    content = _cachedModuleData.TryGetValue("Usuarios y asignaciones", out var userData) ? userData : await GraphGetPagedAsync("users?$select=id,displayName,userPrincipalName,mail,accountEnabled,assignedLicenses&$top=999", UserScopes, 10);
+                    title = "Identidad y exposición";
+                    content = _cachedModuleData.TryGetValue("Usuarios y asignaciones", out var userData)
+                        ? userData : await GraphGetPagedAsync("users?$select=id,displayName,userPrincipalName,mail,accountEnabled,assignedLicenses&$top=999", UserScopes, 10);
+                    _cachedModuleData["Usuarios y asignaciones"] = content;
                     break;
                 case "Exchange Online":
-                    title = "Exchange Online";
-                    content = "Este módulo todavía no consulta buzones ni flujo de correo. La integración con Exchange Online debe añadirse mediante permisos y endpoints específicos. No se muestran datos simulados.";
+                    title = "Exchange · Estado de integración";
+                    content = "La conexión de Exchange Online PowerShell aún no está implementada en esta versión. No se mostrarán buzones, reglas ni trazas ficticias. La integración requerirá un flujo autenticado específico de Exchange y sus permisos.";
                     break;
                 case "SharePoint y OneDrive":
-                    title = "SharePoint y OneDrive";
-                    content = _cachedModuleData.TryGetValue("Sitios SharePoint", out var siteData) ? siteData : await GraphGetPagedAsync("sites?search=*&$top=200", SiteScopes, 10);
+                    title = "Mapa de colaboración";
+                    content = _cachedModuleData.TryGetValue("Sitios SharePoint", out var siteData)
+                        ? siteData : await GraphGetPagedAsync("sites?search=*&$top=200", SiteScopes, 10);
+                    _cachedModuleData["Sitios SharePoint"] = content;
                     break;
                 case "Microsoft Teams":
-                    title = "Microsoft Teams";
-                    content = "La consulta de calidad de llamadas y uso de Teams todavía no está implementada. Requiere integrar CallRecords.Read.All y los endpoints de informes correspondientes. No se muestran datos simulados.";
+                    title = "Teams · Estado de integración";
+                    content = "La consulta de calidad de llamadas y uso de Teams aún no está implementada. No se muestran datos simulados. Se requiere integrar los endpoints de informes y Call Records con sus permisos correspondientes.";
                     break;
                 case "Licencias":
-                    title = "Licencias del tenant";
-                    content = (_cachedModuleData.TryGetValue("Catálogo de licencias", out var skuData) ? skuData : await GraphGetAsync("subscribedSkus", OrgScopes)) + Environment.NewLine + Environment.NewLine + (_cachedModuleData.TryGetValue("Resumen de licencias por usuario", out var licenseSummary) ? licenseSummary : "");
+                    title = "Economía y asignación de licencias";
+                    content = _cachedModuleData.TryGetValue("Resumen de licencias por usuario", out var licenseData)
+                        ? licenseData : "No se ha podido generar el resumen de asignaciones. Actualiza la inteligencia del tenant.";
                     break;
                 case "Auditoría y cambios":
-                    title = "Auditoría de directorio";
-                    content = _cachedModuleData.TryGetValue("Auditoría de directorio", out var auditData) ? auditData : await GraphGetPagedAsync("auditLogs/directoryAudits?$top=100", AuditScopes, 10);
+                    title = "Línea temporal de cambios";
+                    content = _cachedModuleData.TryGetValue("Resumen de auditoría", out var auditSummary)
+                        ? auditSummary : "No hay eventos de auditoría disponibles en la última recopilación.";
                     break;
                 case "Automatizaciones":
-                    title = "Automatizaciones";
-                    content = "Centro de automatización preparado para futuras tareas. Esta versión solo consulta información y no ejecuta cambios en el tenant.";
+                    title = "Centro de acciones gobernadas";
+                    content = "En esta versión el centro es de solo lectura. Aquí se prepararán recomendaciones y flujos con confirmación explícita antes de ejecutar cambios. No se ejecutan acciones en el tenant.";
                     break;
                 case "Configuración":
-                    title = "Configuración";
-                    content = "Tenant: " + TenantId + "\\nClient ID: " + _clientId +
-                        "\\nPermisos: User.Read, Organization.Read.All, User.Read.All, ServiceHealth.Read.All, Sites.Read.All, AuditLog.Read.All" +
-                        "\\nArchivo local: " + ConfigPath();
+                    title = "Conexión y gobierno";
+                    content = "Tenant: " + TenantId + Environment.NewLine +
+                        "Client ID: " + _clientId + Environment.NewLine +
+                        "Permisos delegados: User.Read, Organization.Read.All, User.Read.All, ServiceHealth.Read.All, Sites.Read.All, AuditLog.Read.All" + Environment.NewLine +
+                        "Configuración local: " + ConfigPath();
                     break;
                 default:
                     title = module;
@@ -531,18 +548,83 @@ public partial class MainWindow : Window
             }
 
             _cachedModuleData[module] = content;
-            new ModuleWindow(title, content).Show();
+            RenderModulePage(title, content);
+            ModuleStatusValue.Text = "Datos disponibles";
+            ModuleUpdatedValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
             SetStatus("CONECTADO · SCA", "#7ED6A5");
         }
         catch (Exception ex)
         {
-            LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+            ModuleStatusValue.Text = "Error de consulta";
+            ModuleSummaryText.Text = "No se pudo completar la consulta: " + ex.Message;
+            ModuleItems.ItemsSource = null;
+            ModuleEmptyText.Visibility = Visibility.Visible;
+            ModuleRawText.Text = ex.ToString();
             SetStatus("ERROR EN: " + module.ToUpperInvariant(), "#FF7777");
-            new ModuleWindow("Error · " + module, ex.Message +
-                "\\n\\nComprueba permisos delegados, consentimiento administrativo y rol requerido por Microsoft Graph.").Show();
             LogDiagnostic("Error en módulo " + module + ": " + ex);
         }
+        finally { RefreshButton.IsEnabled = true; }
+    }
+
+    private void BackToOverview_Click(object sender, RoutedEventArgs e)
+    {
+        ModuleContent.Visibility = Visibility.Collapsed;
+        OverviewContent.Visibility = Visibility.Visible;
+    }
+
+    private void RenderModulePage(string title, string content)
+    {
+        ModulePageTitle.Text = title;
+        ModuleRawText.Text = content;
+        var rows = new List<object>();
+        string summary = content;
+        int count = 0;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            JsonElement values;
+            if (doc.RootElement.ValueKind == JsonValueKind.Array) values = doc.RootElement;
+            else if (doc.RootElement.TryGetProperty("value", out var array) && array.ValueKind == JsonValueKind.Array) values = array;
+            else values = default;
+
+            if (values.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in values.EnumerateArray().Take(250))
+                {
+                    string Read(params string[] names)
+                    {
+                        foreach (var name in names)
+                            if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null)
+                                return value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : value.ToString();
+                        return "";
+                    }
+
+                    var rowTitle = Read("displayName", "name", "service", "activityDisplayName", "userPrincipalName", "id");
+                    var detail = Read("userPrincipalName", "webUrl", "status", "operationType", "description", "mail");
+                    var meta = Read("accountEnabled", "createdDateTime", "activityDateTime", "lastModifiedDateTime");
+                    if (string.IsNullOrWhiteSpace(rowTitle)) rowTitle = "Registro " + (count + 1);
+                    rows.Add(new { Title = rowTitle, Detail = detail, Meta = meta });
+                    count++;
+                }
+                summary = "Se han preparado " + count.ToString("N0") + " registros para esta vista. La respuesta original de Microsoft Graph queda disponible en el apartado técnico.";
+            }
+            else
+            {
+                summary = content;
+            }
+        }
+        catch (JsonException)
+        {
+            summary = content;
+            if (content.Length > 700) summary = content[..700] + "…";
+        }
+
+        ModuleCountValue.Text = count > 0 ? count.ToString("N0") : "—";
+        ModuleSummaryText.Text = summary;
+        ModuleItems.ItemsSource = rows;
+        ModuleEmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void AssistantFab_Click(object sender, RoutedEventArgs e)
