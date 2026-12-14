@@ -1,0 +1,33 @@
+name: Build Mealbird iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "Mealbird-iOS/**"
+      - ".github/workflows/build-mealbird-ios.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: Mealbird-iOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build iOS Simulator app
+        run: xcodebuild -project Mealbird.xcodeproj -scheme Mealbird -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: |
+          cd build/Build/Products/Debug-iphonesimulator
+          zip -r "$GITHUB_WORKSPACE/Mealbird-iOS-Simulator.zip" Mealbird.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mealbird-iOS-Simulator
+          path: Mealbird-iOS-Simulator.zip
+          retention-days: 30
