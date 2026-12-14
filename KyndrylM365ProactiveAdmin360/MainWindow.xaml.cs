@@ -19,7 +19,7 @@ public partial class MainWindow : Window
 {
     private const string TenantId = "cf64107d-d166-42fc-a7d6-9e68cd71674d";
     private const string GraphBase = "https://graph.microsoft.com/v1.0/";
-    private static readonly string[] SignInScopes = { "User.Read" };
+    private static readonly string[] SignInScopes = { "User.Read", "Organization.Read.All", "User.Read.All", "ServiceHealth.Read.All", "Sites.Read.All", "AuditLog.Read.All" };
     private static readonly string[] OrgScopes = { "Organization.Read.All" };
     private static readonly string[] UserScopes = { "User.Read.All" };
     private static readonly string[] HealthScopes = { "ServiceHealth.Read.All" };
@@ -136,20 +136,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            try
-            {
-                await LoadHealthDashboardAsync();
-                SetActivity("Conectado a SCA · Datos de salud actualizados.", "#7ED6A5");
-            }
-            catch (Exception ex)
-            {
-                LogDiagnostic("Error al cargar Service Health: " + ex);
-                SetActivity("Conectado, pero no se pudo cargar Service Health: " + ex.Message, "#FFB454");
-                AddFinding("ALTA", "No se pudo consultar la salud de servicios", ex.Message,
-                    "Verifica ServiceHealth.Read.All y el consentimiento administrativo.", "Service Health", Brushes.Orange);
-                ShowText("CONEXIÓN CORRECTA CON SCA\n\nLa autenticación y la consulta inicial se han completado, pero Service Health ha fallado:\n\n" + ex.Message +
-                    "\n\nLa aplicación sigue abierta. Puedes entrar en los módulos y revisar el registro técnico.");
-            }
+            await PreloadTenantDataAsync();
         }
         catch (Exception ex)
         {
@@ -161,6 +148,129 @@ public partial class MainWindow : Window
             MessageBox.Show(ex.Message + "\n\nConsulta el registro en:\n" + LogPath(), "Error de conexión Microsoft 365", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { ConnectButton.IsEnabled = true; }
+    }
+
+    private async Task PreloadTenantDataAsync()
+    {
+        var modules = new (string Name, string Path, string[] Scopes)[]
+        {
+            ("Salud de servicios", "admin/serviceAnnouncement/healthOverviews", HealthScopes),
+            ("Usuarios y asignaciones", "users?$select=id,displayName,userPrincipalName,mail,accountEnabled,assignedLicenses&$top=999", UserScopes),
+            ("Catálogo de licencias", "subscribedSkus", OrgScopes),
+            ("Sitios SharePoint", "sites?search=*&$top=200", SiteScopes),
+            ("Auditoría de directorio", "auditLogs/directoryAudits?$top=100", AuditScopes)
+        };
+
+        _cachedModuleData.Clear();
+        var errors = new List<string>();
+        int completed = 0;
+        foreach (var module in modules)
+        {
+            try
+            {
+                SetActivity("Recopilando " + module.Name + " (" + (completed + 1) + "/" + modules.Length + ")…", "#FFB454");
+                string json = module.Name == "Salud de servicios"
+                    ? await GraphGetAsync(module.Path, module.Scopes)
+                    : await GraphGetPagedAsync(module.Path, module.Scopes, 10);
+                _cachedModuleData[module.Name] = json;
+                if (module.Name == "Salud de servicios") await LoadHealthDashboardAsync(json);
+                completed++;
+                LogDiagnostic("Precarga correcta: " + module.Name);
+            }
+            catch (Exception ex)
+            {
+                errors.Add(module.Name + ": " + ex.Message);
+                _cachedModuleData[module.Name] = "CONSULTA NO DISPONIBLE: " + ex.Message;
+                LogDiagnostic("Error en precarga " + module.Name + ": " + ex);
+            }
+        }
+
+        BuildLicenseAssignmentSummary();
+        LastCollectionValue.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+        if (errors.Count == 0)
+        {
+            SetActivity("Conectado a SCA · " + completed + " conjuntos de datos recopilados. El asistente ya puede responder.", "#7ED6A5");
+            AddAssistantBubble("Conexión completada. Ya he recopilado automáticamente salud de servicios, usuarios, licencias, SharePoint y auditoría. Puedes preguntarme directamente por los datos disponibles.", false);
+        }
+        else
+        {
+            SetActivity("Conectado a SCA · Precarga parcial (" + completed + "/" + modules.Length + ").", "#FFB454");
+            AddAssistantBubble("He terminado la recopilación parcial. Algunos datos no están disponibles por permisos o errores de Graph:\n• " + string.Join("\n• ", errors), false);
+        }
+    }
+
+    private async Task<string> GraphGetPagedAsync(string path, string[] scopes, int maxPages)
+    {
+        var all = new List<JsonElement>();
+        string nextPath = path;
+        for (int page = 0; page < maxPages && !string.IsNullOrWhiteSpace(nextPath); page++)
+        {
+            string body = await GraphGetAsync(nextPath, scopes);
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("value", out var values) && values.ValueKind == JsonValueKind.Array)
+                all.AddRange(values.EnumerateArray().Select(v => v.Clone()));
+            else
+                all.Add(doc.RootElement.Clone());
+
+            nextPath = doc.RootElement.TryGetProperty("@odata.nextLink", out var next)
+                ? next.GetString() ?? string.Empty
+                : string.Empty;
+            if (!string.IsNullOrWhiteSpace(nextPath))
+            {
+                var marker = "/v1.0/";
+                int index = nextPath.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+                nextPath = index >= 0 ? nextPath[(index + marker.Length)..] : string.Empty;
+            }
+        }
+        return JsonSerializer.Serialize(new { value = all });
+    }
+
+    private void BuildLicenseAssignmentSummary()
+    {
+        if (!_cachedModuleData.TryGetValue("Usuarios y asignaciones", out var usersJson) ||
+            !_cachedModuleData.TryGetValue("Catálogo de licencias", out var skusJson)) return;
+
+        try
+        {
+            using var usersDoc = JsonDocument.Parse(usersJson);
+            using var skusDoc = JsonDocument.Parse(skusJson);
+            var skuNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var sku in skusDoc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                var id = sku.GetProperty("skuId").GetString() ?? string.Empty;
+                var name = sku.TryGetProperty("skuPartNumber", out var n) ? n.GetString() ?? "SKU desconocido" : "SKU desconocido";
+                skuNames[id] = name;
+            }
+
+            var counts = skuNames.Keys.ToDictionary(k => k, _ => 0, StringComparer.OrdinalIgnoreCase);
+            int totalUsers = 0, enabledUsers = 0;
+            foreach (var user in usersDoc.RootElement.GetProperty("value").EnumerateArray())
+            {
+                totalUsers++;
+                if (user.TryGetProperty("accountEnabled", out var enabled) && enabled.ValueKind == JsonValueKind.True) enabledUsers++;
+                if (!user.TryGetProperty("assignedLicenses", out var assigned) || assigned.ValueKind != JsonValueKind.Array) continue;
+                foreach (var license in assigned.EnumerateArray())
+                {
+                    var id = license.TryGetProperty("skuId", out var skuId) ? skuId.GetString() : null;
+                    if (id != null && counts.ContainsKey(id)) counts[id]++;
+                }
+            }
+
+            var lines = new List<string>
+            {
+                "USUARIOS TOTALES CONSULTADOS: " + totalUsers,
+                "USUARIOS CON CUENTA HABILITADA: " + enabledUsers,
+                "ASIGNACIONES POR SKU (usuarios con el SKU asignado):"
+            };
+            foreach (var pair in counts.OrderByDescending(x => x.Value))
+                lines.Add((skuNames.TryGetValue(pair.Key, out var name) ? name : pair.Key) + " (" + pair.Key + "): " + pair.Value);
+            _cachedModuleData["Resumen de licencias por usuario"] = string.Join(Environment.NewLine, lines);
+        }
+        catch (Exception ex)
+        {
+            _cachedModuleData["Resumen de licencias por usuario"] = "No se pudo calcular el resumen de asignaciones: " + ex.Message;
+            LogDiagnostic("Error al calcular asignaciones de licencias: " + ex);
+        }
     }
 
     private static void EnsureScaTenant(AuthenticationResult token)
