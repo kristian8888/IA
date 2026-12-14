@@ -32,18 +32,18 @@
       <StackPanel><TextBlock Text="KYNDRYL" Foreground="White" FontSize="24" FontWeight="Bold"/><TextBlock Text="M365 PROACTIVE ADMIN 360" Foreground="#FF6A00" FontSize="10" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock Text="SCA · OPERATIONS CENTER" Foreground="#8FA2B5" FontSize="9" Margin="0,7,0,0"/></StackPanel>
      </Border>
      <TextBlock Text="WORKSPACE" Foreground="#71879A" FontSize="9" FontWeight="Bold" Margin="9,0,0,8"/>
-     <Button Content="▦   Resumen ejecutivo" Tag="Overview" Style="{StaticResource NavButton}"/>
-     <Button Content="◉   Salud de servicios" Tag="Salud del tenant" Style="{StaticResource NavButton}"/>
+     <Button Content="▦   Resumen ejecutivo" Tag="Overview" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="◉   Salud de servicios" Tag="Salud del tenant" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
      <TextBlock Text="MICROSOFT 365" Foreground="#71879A" FontSize="9" FontWeight="Bold" Margin="9,20,0,8"/>
-     <Button Content="◇   Identidad y seguridad" Tag="Identidad y seguridad" Style="{StaticResource NavButton}"/>
-     <Button Content="✉   Exchange Online" Tag="Exchange Online" Style="{StaticResource NavButton}"/>
-     <Button Content="▤   SharePoint y OneDrive" Tag="SharePoint y OneDrive" Style="{StaticResource NavButton}"/>
-     <Button Content="◌   Microsoft Teams" Tag="Microsoft Teams" Style="{StaticResource NavButton}"/>
-     <Button Content="▣   Licencias" Tag="Licencias" Style="{StaticResource NavButton}"/>
+     <Button Content="◇   Identidad y seguridad" Tag="Identidad y seguridad" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="✉   Exchange Online" Tag="Exchange Online" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="▤   SharePoint y OneDrive" Tag="SharePoint y OneDrive" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="◌   Microsoft Teams" Tag="Microsoft Teams" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="▣   Licencias" Tag="Licencias" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
      <TextBlock Text="GOBIERNO Y OPERACIÓN" Foreground="#71879A" FontSize="9" FontWeight="Bold" Margin="9,20,0,8"/>
-     <Button Content="≡   Auditoría y cambios" Tag="Auditoría y cambios" Style="{StaticResource NavButton}"/>
-     <Button Content="⚙   Automatizaciones" Tag="Automatizaciones" Style="{StaticResource NavButton}"/>
-     <Button Content="⌘   Configuración" Tag="Configuración" Style="{StaticResource NavButton}"/>
+     <Button Content="≡   Auditoría y cambios" Tag="Auditoría y cambios" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="⚙   Automatizaciones" Tag="Automatizaciones" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="⌘   Configuración" Tag="Configuración" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="8,15,0,3">
      <Border Height="1" Background="#263849" Margin="0,0,0,13"/>
