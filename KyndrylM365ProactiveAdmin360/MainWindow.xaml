@@ -29,7 +29,7 @@
    <DockPanel LastChildFill="True">
     <StackPanel DockPanel.Dock="Top">
      <Border Background="#172737" CornerRadius="9" Padding="13" Margin="0,0,0,25">
-      <StackPanel><TextBlock Text="KYNDRYL" Foreground="White" FontSize="24" FontWeight="Bold"/><TextBlock Text="M365 INTELLIGENCE CENTER" Foreground="#FF6A00" FontSize="10" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock Text="SCA · INTELLIGENCE & OPERATIONS" Foreground="#8FA2B5" FontSize="9" Margin="0,7,0,0"/></StackPanel>
+      <StackPanel><TextBlock Text="KYNDRYL" Foreground="White" FontSize="24" FontWeight="Bold"/><TextBlock Text="M365 INTELLIGENCE CENTER" Foreground="#FF6A00" FontSize="10" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock Text="SCA · INTELLIGENCE &amp; OPERATIONS" Foreground="#8FA2B5" FontSize="9" Margin="0,7,0,0"/></StackPanel>
      </Border>
      <TextBlock Text="WORKSPACE" Foreground="#71879A" FontSize="9" FontWeight="Bold" Margin="9,0,0,8"/>
      <Button Content="▦   Resumen ejecutivo" Tag="Overview" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
