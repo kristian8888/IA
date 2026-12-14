@@ -1,70 +1,74 @@
 <Window x:Class="Kyndryl.M365.ProactiveAdmin360.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Kyndryl M365 Proactive Admin 360 — SCA" Height="820" Width="1400"
- MinHeight="700" MinWidth="1100" WindowStartupLocation="CenterScreen" Background="#101820">
+ Title="Kyndryl M365 Proactive Admin 360 — SCA" Height="900" Width="1450"
+ MinHeight="720" MinWidth="1100" WindowStartupLocation="CenterScreen" Background="#101820">
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="#0B1218" Padding="22">
+  <Border Grid.Column="0" Background="#0B1218" Padding="18">
    <DockPanel>
     <StackPanel DockPanel.Dock="Top">
      <TextBlock Text="Kyndryl" Foreground="White" FontSize="30" FontWeight="Bold"/>
      <TextBlock Text="M365 PROACTIVE" Foreground="#FF8200" FontSize="16" FontWeight="Bold" Margin="0,8,0,0"/>
      <TextBlock Text="ADMIN 360" Foreground="White" FontSize="16" FontWeight="Bold"/>
-     <TextBlock Text="SCA · TENANT EXCLUSIVO" Foreground="#AAB6C2" FontSize="10" Margin="0,5,0,28"/>
-     <TextBlock Text="OPERACIONES" Foreground="#71808D" FontSize="10" FontWeight="Bold" Margin="0,0,0,10"/>
-     <Button Content="  Overview" Style="{StaticResource NavButton}"/>
-     <Button Content="  Salud del tenant" Style="{StaticResource NavButton}"/>
-     <Button Content="  Identidad y seguridad" Style="{StaticResource NavButton}"/>
-     <Button Content="  Exchange Online" Style="{StaticResource NavButton}"/>
-     <Button Content="  SharePoint y OneDrive" Style="{StaticResource NavButton}"/>
-     <Button Content="  Microsoft Teams" Style="{StaticResource NavButton}"/>
-     <Button Content="  Licencias" Style="{StaticResource NavButton}"/>
-     <Button Content="  Auditoría y cambios" Style="{StaticResource NavButton}"/>
-     <Button Content="  Automatizaciones" Style="{StaticResource NavButton}"/>
-     <Button Content="  Configuración" Style="{StaticResource NavButton}"/>
+     <TextBlock Text="SCA · TENANT EXCLUSIVO" Foreground="#AAB6C2" FontSize="10" Margin="0,5,0,24"/>
+     <TextBlock Text="OPERACIONES" Foreground="#71808D" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
+     <Button Content="Overview" Tag="Overview" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Salud del tenant" Tag="Salud del tenant" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Identidad y seguridad" Tag="Identidad y seguridad" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Exchange Online" Tag="Exchange Online" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="SharePoint y OneDrive" Tag="SharePoint y OneDrive" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Microsoft Teams" Tag="Microsoft Teams" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Licencias" Tag="Licencias" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Auditoría y cambios" Tag="Auditoría y cambios" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Automatizaciones" Tag="Automatizaciones" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
+     <Button Content="Configuración" Tag="Configuración" Click="Navigate_Click" Style="{StaticResource NavButton}"/>
     </StackPanel>
-    <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,15,0,0">
      <TextBlock Text="DESARROLLADO POR" Foreground="#71808D" FontSize="9"/>
      <TextBlock Text="Christian Yalmar Grima Rodriguez" Foreground="White" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
-     <TextBlock Text="Versión 0.1.0" Foreground="#71808D" FontSize="10" Margin="0,8,0,0"/>
+     <TextBlock Text="Versión 0.2.0" Foreground="#71808D" FontSize="10" Margin="0,8,0,0"/>
     </StackPanel>
    </DockPanel>
   </Border>
   <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-   <StackPanel Margin="32">
-    <DockPanel Margin="0,0,0,24">
+   <StackPanel Margin="30">
+    <DockPanel Margin="0,0,0,20">
      <StackPanel>
       <TextBlock Text="Centro de operaciones" Foreground="White" FontSize="27" FontWeight="SemiBold"/>
-      <TextBlock Text="Visibilidad preventiva del entorno Microsoft 365 de SCA" Foreground="#AAB6C2" FontSize="13" Margin="0,5,0,0"/>
+      <TextBlock Text="Monitorización real del entorno Microsoft 365 de SCA" Foreground="#AAB6C2" FontSize="13" Margin="0,5,0,0"/>
      </StackPanel>
-     <Border DockPanel.Dock="Right" Background="#20352D" CornerRadius="5" Padding="12,7" VerticalAlignment="Center">
-      <TextBlock Text="●  ENTORNO NO CONECTADO" Foreground="#7ED6A5" FontSize="10" FontWeight="Bold"/>
+     <Border Background="#20352D" CornerRadius="5" Padding="12,8" VerticalAlignment="Center">
+      <TextBlock x:Name="ConnectionStatus" Text="● NO CONECTADO" Foreground="#7ED6A5" FontSize="10" FontWeight="Bold"/>
      </Border>
     </DockPanel>
-    <UniformGrid Columns="4" Margin="0,0,0,22">
-     <Border Background="#1B2732" CornerRadius="8" Padding="18" Margin="0,0,12,0"><StackPanel><TextBlock Text="SALUD DEL TENANT" Foreground="#AAB6C2" FontSize="10"/><TextBlock Text="Pendiente" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,8,0,0"/><TextBlock Text="Conectar para consultar" Foreground="#AAB6C2" FontSize="10"/></StackPanel></Border>
-     <Border Background="#1B2732" CornerRadius="8" Padding="18" Margin="0,0,12,0"><StackPanel><TextBlock Text="ALERTAS ACTIVAS" Foreground="#AAB6C2" FontSize="10"/><TextBlock Text="—" Foreground="#FF8200" FontSize="24" FontWeight="Bold" Margin="0,8,0,0"/><TextBlock Text="Sin datos todavía" Foreground="#AAB6C2" FontSize="10"/></StackPanel></Border>
-     <Border Background="#1B2732" CornerRadius="8" Padding="18" Margin="0,0,12,0"><StackPanel><TextBlock Text="RECOMENDACIONES" Foreground="#AAB6C2" FontSize="10"/><TextBlock Text="—" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,8,0,0"/><TextBlock Text="Motor preventivo pendiente" Foreground="#AAB6C2" FontSize="10"/></StackPanel></Border>
-     <Border Background="#1B2732" CornerRadius="8" Padding="18"><StackPanel><TextBlock Text="ÚLTIMA RECOGIDA" Foreground="#AAB6C2" FontSize="10"/><TextBlock Text="Nunca" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,8,0,0"/><TextBlock Text="Esperando configuración" Foreground="#AAB6C2" FontSize="10"/></StackPanel></Border>
+    <UniformGrid Columns="2" Margin="0,0,0,18">
+     <Border Background="#1B2732" CornerRadius="8" Padding="16" Margin="0,0,10,0">
+      <StackPanel><TextBlock Text="SALUD DEL TENANT" Foreground="#AAB6C2" FontSize="10"/><TextBlock x:Name="TenantHealthValue" Text="Sin consultar" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Text="Se actualiza al conectar" Foreground="#AAB6C2" FontSize="10"/></StackPanel>
+     </Border>
+     <Border Background="#1B2732" CornerRadius="8" Padding="16">
+      <StackPanel><TextBlock Text="ÚLTIMA CONSULTA" Foreground="#AAB6C2" FontSize="10"/><TextBlock x:Name="LastCollectionValue" Text="Nunca" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Text="Hora local del equipo" Foreground="#AAB6C2" FontSize="10"/></StackPanel>
+     </Border>
     </UniformGrid>
-    <Border Background="#1B2732" CornerRadius="8" Padding="22" Margin="0,0,0,18">
+    <Border Background="#1B2732" CornerRadius="8" Padding="20" Margin="0,0,0,16">
      <StackPanel>
-      <TextBlock Text="PANEL DE PROACTIVIDAD" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
-      <TextBlock Text="La aplicación analizará señales de Microsoft 365 y priorizará riesgos antes de que se conviertan en incidencias." Foreground="#AAB6C2" TextWrapping="Wrap" Margin="0,8,0,18"/>
-      <Button Content="Configurar conexión con Microsoft 365" HorizontalAlignment="Left" Padding="18,10" Background="#FF8200" Foreground="#101820" FontWeight="Bold" BorderThickness="0" Click="ConfigureConnection_Click"/>
+      <TextBlock Text="CONEXIÓN MICROSOFT 365 · TENANT SCA" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
+      <TextBlock Text="Application (client) ID de la aplicación registrada en Microsoft Entra ID:" Foreground="#AAB6C2" Margin="0,10,0,6" TextWrapping="Wrap"/>
+      <TextBox x:Name="ClientIdBox" Height="34" Padding="8" Background="#101820" Foreground="White" BorderBrush="#42515E"/>
+      <WrapPanel Margin="0,12,0,0">
+       <Button Content="Guardar configuración" Click="SaveSettings_Click" Padding="16,9" Margin="0,0,10,0" Background="#344452" Foreground="White" BorderThickness="0"/>
+       <Button x:Name="ConnectButton" Content="Conectar con Microsoft 365" Click="Connect_Click" Padding="18,9" Background="#FF8200" Foreground="#101820" FontWeight="Bold" BorderThickness="0"/>
+      </WrapPanel>
+      <TextBlock Text="Tenant bloqueado: cf64107d-d166-42fc-a7d6-9e68cd71674d · Inicio de sesión interactivo · Permisos delegados de lectura." Foreground="#AAB6C2" FontSize="10" Margin="0,10,0,0" TextWrapping="Wrap"/>
      </StackPanel>
     </Border>
-    <Border Background="#1B2732" CornerRadius="8" Padding="22">
+    <Border Background="#1B2732" CornerRadius="8" Padding="20">
      <StackPanel>
-      <TextBlock Text="PRÓXIMOS MÓDULOS" Foreground="White" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
-      <TextBlock Text="01  Identidad y accesos · Entra ID" Foreground="#D7DEE5" Margin="0,5"/>
-      <TextBlock Text="02  Buzones, flujo de correo y cuotas · Exchange" Foreground="#D7DEE5" Margin="0,5"/>
-      <TextBlock Text="03  Capacidad, permisos y versiones · SharePoint" Foreground="#D7DEE5" Margin="0,5"/>
-      <TextBlock Text="04  Calidad de llamadas y reuniones · Teams" Foreground="#D7DEE5" Margin="0,5"/>
-      <TextBlock Text="05  Cambios administrativos y auditoría" Foreground="#D7DEE5" Margin="0,5"/>
+      <TextBlock Text="RESULTADOS Y DIAGNÓSTICO" Foreground="White" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+      <TextBox x:Name="OutputBox" MinHeight="330" Padding="14" Background="#0D151C" Foreground="#D7DEE5" BorderBrush="#344452" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True"/>
      </StackPanel>
     </Border>
+    <TextBlock Text="Autor: Christian Yalmar Grima Rodriguez · Kyndryl M365 Proactive Admin 360" Foreground="#71808D" FontSize="10" Margin="0,14,0,0"/>
    </StackPanel>
   </ScrollViewer>
  </Grid>
